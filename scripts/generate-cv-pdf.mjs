@@ -190,7 +190,7 @@ const html = `<!doctype html>
     <div class="contact">
       <div>mch1559@gmail.com</div>
       <div>https://mch1559.github.io</div>
-      <div>github.com/mch1559</div>
+      <div>linkedin.com/in/cao-jeffrey</div>
     </div>
   </header>
 

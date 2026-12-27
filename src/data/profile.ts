@@ -5,8 +5,7 @@ export const profile = {
   handle: "6GR",
   email: "mch1559@gmail.com",
   github: "https://github.com/mch1559",
-  // Replace with exact LinkedIn vanity URL if different
-  linkedin: "https://www.linkedin.com/in/jeffrey-cao-3gpp",
+  linkedin: "https://www.linkedin.com/in/cao-jeffrey/",
   siteUrl: "https://mch1559.github.io",
   cvPdfPath: "/Jeffrey_Cao_CV.pdf",
   avatar: "/images/avatar.webp",

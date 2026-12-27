@@ -12,13 +12,13 @@ const giscusLang = locale === "zh" ? "zh-CN" : "en";
 const hasGiscusIds = Boolean(profile.giscus.repoId && profile.giscus.categoryId);
 ---
 
-<section class="no-print mt-14 border-t border-[var(--border)] pt-8" aria-label={t.comments.title}>
-  <div class="mb-4 flex items-baseline justify-between">
-    <h2 class="text-[14.5px] font-medium text-[var(--fg)]">{t.comments.title}</h2>
-    <span class="text-[12px] text-[var(--fg-faint)]">{t.comments.hint}</span>
-  </div>
+{hasGiscusIds ? (
+  <section class="no-print mt-14 border-t border-[var(--border)] pt-8" aria-label={t.comments.title}>
+    <div class="mb-4 flex items-baseline justify-between">
+      <h2 class="text-[15px] font-medium text-[var(--fg)]">{t.comments.title}</h2>
+      <span class="text-[12.5px] text-[var(--fg-faint)]">{t.comments.hint}</span>
+    </div>
 
-  {hasGiscusIds ? (
     <div id="giscus-container" class="giscus-wrapper">
       <script
         is:inline
@@ -39,54 +39,28 @@ const hasGiscusIds = Boolean(profile.giscus.repoId && profile.giscus.categoryId)
         async
       ></script>
     </div>
-  ) : (
-    <div class="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-4 text-[13.5px] text-[var(--fg-muted)]">
+  </section>
+) : (
+  <section class="no-print mt-14 border-t border-[var(--border)] pt-6 text-[14.5px] text-[var(--fg-muted)]">
+    {locale === "zh" ? (
       <p>
-        {locale === "zh" ? (
-          <>
-            评论区已接入 Giscus 框架，待在{" "}
-            <a
-              href={`https://github.com/${profile.giscus.repo}/settings`}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="paco-link"
-            >
-              {profile.giscus.repo}
-            </a>{" "}
-            开启 Discussions 并在{" "}
-            <code class="text-[12px]">src/data/profile.ts</code> 填入{" "}
-            <code class="text-[12px]">repoId</code> 与{" "}
-            <code class="text-[12px]">categoryId</code> 后即自动激活。当前也可直接通过{" "}
-            <a href={`mailto:${profile.email}`} class="paco-link">
-              邮件
-            </a>{" "}
-            交流。
-          </>
-        ) : (
-          <>
-            Giscus comments are wired and ready — enable GitHub Discussions on{" "}
-            <a
-              href={`https://github.com/${profile.giscus.repo}/settings`}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="paco-link"
-            >
-              {profile.giscus.repo}
-            </a>{" "}
-            and fill <code class="text-[12px]">repoId</code> /{" "}
-            <code class="text-[12px]">categoryId</code> in{" "}
-            <code class="text-[12px]">src/data/profile.ts</code> to activate. You can
-            also share thoughts directly via{" "}
-            <a href={`mailto:${profile.email}`} class="paco-link">
-              email
-            </a>
-            .
-          </>
-        )}
+        对本文有任何想法或讨论，欢迎直接发送邮件至{" "}
+        <a href={`mailto:${profile.email}`} class="paco-link">
+          {profile.email}
+        </a>
+        。
       </p>
-    </div>
-  )}
-</section>
+    ) : (
+      <p>
+        Have thoughts or feedback on this piece? Feel free to reach out via{" "}
+        <a href={`mailto:${profile.email}`} class="paco-link">
+          {profile.email}
+        </a>
+        .
+      </p>
+    )}
+  </section>
+)}
 
 <script is:inline>
   window.addEventListener("site-theme-change", (e) => {
