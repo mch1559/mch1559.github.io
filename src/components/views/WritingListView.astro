@@ -1,0 +1,151 @@
+---
+import { getCollection } from "astro:content";
+import { formatDate, getDict, localePath, type Locale } from "@/i18n/utils";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = getDict(locale);
+
+const posts = (await getCollection("writing", ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+
+const allTags = Array.from(new Set(posts.flatMap(p => p.data.tags)));
+const years = Array.from(new Set(posts.map(p => p.data.pubDate.getFullYear()))).sort(
+  (a, b) => b - a
+);
+
+const cleanSlug = (id: string) => id.replace(/^(zh|en)\//, "");
+---
+
+<div class="paco-enter space-y-10">
+  <header class="space-y-2">
+    <h1 class="text-[22px] font-medium tracking-[-0.02em] text-[var(--fg)]">
+      {t.writing.title}
+    </h1>
+    <p class="text-[14.5px] text-[var(--fg-muted)]">{t.writing.subtitle}</p>
+  </header>
+
+  {allTags.length > 0 && (
+    <div class="flex flex-wrap items-center gap-1.5" id="writing-tag-bar">
+      <button
+        type="button"
+        data-tag="ALL"
+        class="tag-btn active font-mono-meta rounded-md border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-2.5 py-1 text-[12px] text-[var(--fg)] transition-colors"
+      >
+        {t.writing.allTags}
+      </button>
+      {allTags.map(tag => (
+        <button
+          type="button"
+          data-tag={tag}
+          class="tag-btn font-mono-meta rounded-md border border-[var(--border)] px-2.5 py-1 text-[12px] text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+        >
+          {tag}
+        </button>
+      ))}
+    </div>
+  )}
+
+  {posts.length === 0 ? (
+    <p class="text-[14.5px] text-[var(--fg-muted)]">{t.writing.empty}</p>
+  ) : (
+    <div class="space-y-10" id="writing-list">
+      {years.map(year => {
+        const yearPosts = posts.filter(p => p.data.pubDate.getFullYear() === year);
+        return (
+          <section class="year-group space-y-1" data-year={year}>
+            <div class="font-mono-meta pb-2 text-[12px] text-[var(--fg-faint)]">
+              {year}
+            </div>
+            <ul class="paco-fade-list divide-y divide-[var(--border)] border-t border-[var(--border)]">
+              {yearPosts.map(post => (
+                <li
+                  class="paco-fade-item writing-row py-4"
+                  data-tags={post.data.tags.join("|")}
+                >
+                  <a
+                    href={localePath(locale, `/writing/${cleanSlug(post.id)}/`)}
+                    class="group block space-y-1.5"
+                  >
+                    <div class="flex flex-col justify-between gap-1 sm:flex-row sm:items-baseline">
+                      <div class="flex items-baseline gap-2">
+                        <h2 class="text-[15.5px] font-medium text-[var(--fg)] group-hover:underline group-hover:decoration-[var(--underline-hover)] group-hover:underline-offset-4">
+                          {post.data.title}
+                        </h2>
+                        {post.data.lang !== locale && (
+                          <span class="font-mono-meta shrink-0 rounded border border-[var(--border)] px-1.5 py-0.5 text-[10px] uppercase text-[var(--fg-faint)]">
+                            {post.data.lang}
+                          </span>
+                        )}
+                      </div>
+                      <time
+                        datetime={post.data.pubDate.toISOString()}
+                        class="font-mono-meta shrink-0 text-[12px] text-[var(--fg-faint)]"
+                      >
+                        {formatDate(post.data.pubDate, locale)}
+                      </time>
+                    </div>
+                    <p class="text-[13.5px] leading-[1.65] text-[var(--fg-muted)]">
+                      {post.data.description}
+                    </p>
+                    {post.data.relatedLab && (
+                      <div class="pt-0.5">
+                        <span class="font-mono-meta inline-flex items-center gap-1 rounded bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] text-[var(--fg-secondary)]">
+                          ◈ {locale === "zh" ? "含配套交互实验" : "Interactive Lab Included"}
+                        </span>
+                      </div>
+                    )}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  )}
+</div>
+
+<script is:inline>
+  (function () {
+    const bar = document.getElementById("writing-tag-bar");
+    if (!bar) return;
+    const buttons = Array.from(bar.querySelectorAll(".tag-btn"));
+    const rows = Array.from(document.querySelectorAll(".writing-row"));
+    const groups = Array.from(document.querySelectorAll(".year-group"));
+
+    function selectTag(tag) {
+      buttons.forEach(btn => {
+        const active = btn.getAttribute("data-tag") === tag;
+        btn.classList.toggle("bg-[var(--bg-subtle)]", active);
+        btn.classList.toggle("border-[var(--border-strong)]", active);
+        btn.classList.toggle("text-[var(--fg)]", active);
+        btn.classList.toggle("border-[var(--border)]", !active);
+        btn.classList.toggle("text-[var(--fg-muted)]", !active);
+      });
+
+      rows.forEach(row => {
+        const tags = (row.getAttribute("data-tags") || "").split("|");
+        const match = tag === "ALL" || tags.includes(tag);
+        row.style.display = match ? "" : "none";
+      });
+
+      groups.forEach(group => {
+        const visible = Array.from(group.querySelectorAll(".writing-row")).some(
+          r => r.style.display !== "none"
+        );
+        group.style.display = visible ? "" : "none";
+      });
+    }
+
+    buttons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        selectTag(btn.getAttribute("data-tag") || "ALL");
+      });
+    });
+  })();
+</script>

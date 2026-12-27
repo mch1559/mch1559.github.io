@@ -1,0 +1,29 @@
+---
+import { getCollection, type CollectionEntry } from "astro:content";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import NoteDetailView from "@/components/views/NoteDetailView.astro";
+
+export async function getStaticPaths() {
+  const notes = await getCollection("notes", ({ data }) => !data.draft);
+  return notes.map(note => ({
+    params: { slug: note.id.replace(/^(zh|en)\//, "") },
+    props: { note },
+  }));
+}
+
+interface Props {
+  note: CollectionEntry<"notes">;
+}
+
+const { note } = Astro.props;
+---
+
+<BaseLayout
+  locale="zh"
+  title={note.data.title}
+  description={note.data.description}
+  backHref="/notes/"
+  backLabel="短记"
+>
+  <NoteDetailView note={note} locale="zh" />
+</BaseLayout>

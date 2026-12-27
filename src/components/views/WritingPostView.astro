@@ -1,0 +1,157 @@
+---
+import { render, type CollectionEntry } from "astro:content";
+import Comments from "@/components/Comments.astro";
+import {
+  estimateReadingMinutes,
+  formatDate,
+  getDict,
+  localePath,
+  type Locale,
+} from "@/i18n/utils";
+
+interface Props {
+  post: CollectionEntry<"writing">;
+  locale: Locale;
+  prevPost?: CollectionEntry<"writing">;
+  nextPost?: CollectionEntry<"writing">;
+}
+
+const { post, locale, prevPost, nextPost } = Astro.props;
+const t = getDict(locale);
+const { Content, headings } = await render(post);
+const readMins = estimateReadingMinutes(post.body ?? "");
+const tocHeadings = headings.filter(h => h.depth === 2 || h.depth === 3);
+const cleanSlug = (id: string) => id.replace(/^(zh|en)\//, "");
+---
+
+<article class="paco-enter" data-pagefind-body>
+  <header class="space-y-4 border-b border-[var(--border)] pb-7">
+    <h1 class="text-[24px] font-medium leading-[1.32] tracking-[-0.02em] text-[var(--fg)] sm:text-[26px]">
+      {post.data.title}
+    </h1>
+
+    <div class="font-mono-meta flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[var(--fg-faint)]">
+      <time datetime={post.data.pubDate.toISOString()}>
+        {formatDate(post.data.pubDate, locale)}
+      </time>
+      <span>·</span>
+      <span>
+        {readMins} {t.writing.minRead}
+      </span>
+      {post.data.updatedDate && (
+        <>
+          <span>·</span>
+          <span>
+            {t.writing.updated} {formatDate(post.data.updatedDate, locale)}
+          </span>
+        </>
+      )}
+    </div>
+
+    {post.data.tags.length > 0 && (
+      <div class="flex flex-wrap gap-1.5 pt-0.5">
+        {post.data.tags.map(tag => (
+          <span class="font-mono-meta rounded bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] text-[var(--fg-muted)]">
+            #{tag}
+          </span>
+        ))}
+      </div>
+    )}
+
+    {post.data.lang !== locale && (
+      <div class="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-[13px] text-[var(--fg-muted)]">
+        {t.writing.onlyInOtherLang}
+      </div>
+    )}
+
+    {post.data.relatedLab && (
+      <a
+        href={localePath(locale, `/labs/${post.data.relatedLab.slug}/`)}
+        class="group mt-2 flex flex-col justify-between gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 py-3.5 transition-colors hover:bg-[var(--bg-hover)] sm:flex-row sm:items-center"
+      >
+        <div class="space-y-0.5">
+          <div class="font-mono-meta text-[11px] tracking-wide text-[var(--fg-faint)] uppercase">
+            ◈ {t.writing.relatedLabTitle}
+          </div>
+          <div class="text-[14.5px] font-medium text-[var(--fg)]">
+            {locale === "zh"
+              ? post.data.relatedLab.titleZh
+              : post.data.relatedLab.titleEn}
+          </div>
+          <div class="text-[13px] text-[var(--fg-muted)]">
+            {locale === "zh"
+              ? post.data.relatedLab.summaryZh
+              : post.data.relatedLab.summaryEn}
+          </div>
+        </div>
+        <span class="font-mono-meta shrink-0 text-[12.5px] font-medium text-[var(--fg)] transition-transform group-hover:translate-x-0.5">
+          {t.writing.relatedLabCta}
+        </span>
+      </a>
+    )}
+  </header>
+
+  {tocHeadings.length >= 3 && (
+    <details class="no-print mt-7 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-3">
+      <summary class="cursor-pointer select-none text-[13px] font-medium text-[var(--fg-secondary)]">
+        {t.writing.tocTitle}
+      </summary>
+      <ul class="mt-2.5 space-y-1.5 border-t border-[var(--border)] pt-2.5 text-[13px]">
+        {tocHeadings.map(h => (
+          <li class={h.depth === 3 ? "pl-4" : ""}>
+            <a
+              href={`#${h.slug}`}
+              class="text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
+            >
+              {h.text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )}
+
+  <div class="paco-prose mt-8">
+    <Content />
+  </div>
+
+  {(prevPost || nextPost) && (
+    <nav
+      aria-label="Article pagination"
+      class="no-print mt-14 grid grid-cols-1 gap-4 border-t border-[var(--border)] pt-8 sm:grid-cols-2"
+    >
+      <div>
+        {prevPost && (
+          <a
+            href={localePath(locale, `/writing/${cleanSlug(prevPost.id)}/`)}
+            class="group block space-y-1"
+          >
+            <span class="font-mono-meta text-[11.5px] text-[var(--fg-faint)]">
+              ← {locale === "zh" ? "上一篇" : "Previous"}
+            </span>
+            <div class="text-[14px] font-medium text-[var(--fg)] group-hover:underline group-hover:underline-offset-4">
+              {prevPost.data.title}
+            </div>
+          </a>
+        )}
+      </div>
+      <div class="sm:text-right">
+        {nextPost && (
+          <a
+            href={localePath(locale, `/writing/${cleanSlug(nextPost.id)}/`)}
+            class="group block space-y-1"
+          >
+            <span class="font-mono-meta text-[11.5px] text-[var(--fg-faint)]">
+              {locale === "zh" ? "下一篇" : "Next"} →
+            </span>
+            <div class="text-[14px] font-medium text-[var(--fg)] group-hover:underline group-hover:underline-offset-4">
+              {nextPost.data.title}
+            </div>
+          </a>
+        )}
+      </div>
+    </nav>
+  )}
+
+  <Comments locale={locale} />
+</article>

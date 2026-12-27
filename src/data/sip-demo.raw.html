@@ -1,0 +1,2585 @@
+<meta charset="utf-8">
+<title>Superimposed Pilot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap">
+
+<style>
+/* ============================================================
+   Design plan
+   Color  Two-channel encoding: teal=data / amber=pilot / violet=superimposed+channel.
+         Neutrals lean cool blue to match an instrument panel. The bench stays dark (a scope screen).
+   Type  IBM Plex Sans (headings/body) + IBM Plex Mono (formulas/params).
+         Plex carries a technical-documentation pedigree that fits the subject.
+   Layout  Vertical signal chain: sticky stage rail + single column + full-width instrument panel.
+   ============================================================ */
+:root{
+  --bg:#F5F7FA;
+  --surface:#FFFFFF;
+  --surface-2:#EDF1F6;
+  --fg:#111720;
+  --muted:#5B6779;
+  --faint:#8B97A8;
+  --line:#DBE1E9;
+  --line-strong:#BFC8D4;
+
+  --data:#0A7580;
+  --data-soft:rgba(10,117,128,.12);
+  --pilot:#AC5A15;
+  --pilot-soft:rgba(172,90,21,.13);
+  --comp:#6240B4;
+  --comp-soft:rgba(98,64,180,.12);
+
+  --good:#1C7346;
+  --warn:#9A6A12;
+  --bad:#A93434;
+
+  /* Instrument panel: stays a dark screen in both themes */
+  --scope-bg:#0A0E13;
+  --scope-panel:#111823;
+  --scope-panel-2:#161F2B;
+  --scope-fg:#E3EAF3;
+  --scope-muted:#7E8C9E;
+  --scope-line:#222E3D;
+  --scope-line-soft:#1A2431;
+  --scope-data:#3ECFC0;
+  --scope-pilot:#F0A63C;
+  --scope-comp:#AC8BF2;
+  --scope-good:#4FC98C;
+  --scope-bad:#EE7A7A;
+
+  --font-sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+
+  --wrap:1080px;
+  --r:10px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0C1117;
+    --surface:#141C25;
+    --surface-2:#1A2430;
+    --fg:#E4EAF3;
+    --muted:#8D9AAC;
+    --faint:#6B7889;
+    --line:#243040;
+    --line-strong:#33445A;
+    --data:#3ECFC0;
+    --data-soft:rgba(62,207,192,.14);
+    --pilot:#F0A63C;
+    --pilot-soft:rgba(240,166,60,.14);
+    --comp:#AC8BF2;
+    --comp-soft:rgba(172,139,242,.14);
+    --good:#4FC98C;
+    --warn:#DFB45C;
+    --bad:#EE7A7A;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0C1117;
+  --surface:#141C25;
+  --surface-2:#1A2430;
+  --fg:#E4EAF3;
+  --muted:#8D9AAC;
+  --faint:#6B7889;
+  --line:#243040;
+  --line-strong:#33445A;
+  --data:#3ECFC0;
+  --data-soft:rgba(62,207,192,.14);
+  --pilot:#F0A63C;
+  --pilot-soft:rgba(240,166,60,.14);
+  --comp:#AC8BF2;
+  --comp-soft:rgba(172,139,242,.14);
+  --good:#4FC98C;
+  --warn:#DFB45C;
+  --bad:#EE7A7A;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--fg);
+  font-family:var(--font-sans);
+  font-size:16px;
+  line-height:1.65;
+  padding-inline:clamp(16px,4vw,40px);
+  padding-block:0;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:var(--wrap);margin-inline:auto}
+h1,h2,h3{text-wrap:balance;margin:0;line-height:1.2;letter-spacing:-.02em;font-weight:600}
+p{margin:0}
+code,.mono{font-family:var(--font-mono)}
+
+/* ---------- Top bar + stage rail ---------- */
+.topbar{
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:50;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+  margin-inline:calc(-1 * clamp(16px,4vw,40px));
+  padding-inline:clamp(16px,4vw,40px);
+}
+.topbar__in{
+  max-width:var(--wrap);margin-inline:auto;
+  display:flex;align-items:center;gap:20px;
+  min-height:52px;padding-block:8px;
+}
+.brand{font-family:var(--font-mono);font-size:13px;font-weight:500;letter-spacing:.02em;white-space:nowrap}
+.brand b{color:var(--data);font-weight:500}
+.rail{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;margin-left:auto;padding:2px}
+.rail::-webkit-scrollbar{display:none}
+.rail a{
+  font-family:var(--font-mono);font-size:12px;letter-spacing:.03em;
+  color:var(--muted);text-decoration:none;white-space:nowrap;
+  padding:5px 9px;border-radius:6px;border:1px solid transparent;
+}
+.rail a:hover{color:var(--fg);background:var(--surface-2)}
+.rail a.on{color:var(--data);border-color:var(--line-strong);background:var(--surface)}
+
+/* ---------- Hero ---------- */
+.hero{padding-block:clamp(40px,7vw,76px) clamp(28px,4vw,44px)}
+.eyebrow{
+  font-family:var(--font-mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--faint);margin-bottom:18px;
+}
+.hero h1{font-size:clamp(32px,6.2vw,58px);letter-spacing:-.035em;font-weight:700;max-width:15ch}
+.hero h1 .hl{color:var(--comp)}
+.lede{margin-top:22px;font-size:clamp(16px,2.1vw,19px);color:var(--muted);max-width:62ch;line-height:1.62}
+.lede em{font-style:normal;color:var(--fg);font-weight:500}
+
+/* ---------- Stat strip ---------- */
+.stats{
+  display:flex;flex-wrap:wrap;gap:0;
+  border:1px solid var(--line);border-radius:var(--r);
+  background:var(--surface);overflow:hidden;margin-top:30px;
+}
+.stat{flex:1 1 150px;min-width:0;padding:14px 18px;border-right:1px solid var(--line)}
+.stat:last-child{border-right:0}
+.stat__k{font-family:var(--font-mono);font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
+.stat__v{font-family:var(--font-mono);font-size:clamp(19px,2.6vw,24px);font-weight:500;margin-top:5px;font-variant-numeric:tabular-nums}
+.stat__v .arw{color:var(--faint);font-weight:400;margin-inline:4px}
+.stat__v .to{color:var(--data)}
+.stat--pilot .stat__v .from{color:var(--pilot)}
+
+/* ---------- Resource grid ---------- */
+.gridcard{
+  margin-top:22px;border:1px solid var(--line);border-radius:var(--r);
+  background:var(--surface);padding:18px;
+}
+.gridcard__head{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:16px}
+.chapters{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chap{
+  font-family:var(--font-mono);font-size:12.5px;letter-spacing:.02em;
+  border:1px solid var(--line);background:var(--surface-2);color:var(--muted);cursor:pointer;
+  padding:6px 12px;border-radius:6px;transition:background .15s,color .15s,border-color .15s;
+}
+.chap:hover{color:var(--fg)}
+.chap[aria-pressed="true"]{
+  background:var(--surface);color:var(--fg);
+  border-color:color-mix(in srgb,var(--data) 55%,transparent);
+  box-shadow:0 1px 2px rgba(0,0,0,.09);
+}
+.chap:focus-visible{outline:2px solid var(--data);outline-offset:1px}
+.chap--play{padding:6px 11px;min-width:38px;text-align:center;font-size:12px}
+.gridlegend{display:flex;gap:16px;flex-wrap:wrap;margin-left:auto;font-family:var(--font-mono);font-size:11.5px;color:var(--muted)}
+.gridlegend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:11px;height:11px;border-radius:3px;flex:none}
+.sw--d{background:var(--data)}
+.sw--p{background:var(--pilot)}
+.sw--b{background:
+  repeating-linear-gradient(135deg,var(--pilot) 0 3px,transparent 3px 6px),
+  var(--data)}
+.sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
+}
+.axis-note{font-family:var(--font-mono);font-size:11px;color:var(--faint);margin-top:10px;display:flex;justify-content:space-between;gap:12px}
+
+/* ---------- Section shell ---------- */
+section{padding-block:clamp(46px,7vw,80px);border-top:1px solid var(--line);scroll-margin-top:70px}
+.shead{display:flex;gap:18px;align-items:baseline;margin-bottom:12px}
+.snum{
+  font-family:var(--font-mono);font-size:12px;font-weight:500;letter-spacing:.1em;
+  color:var(--data);padding-top:6px;flex:none;
+}
+.shead h2{font-size:clamp(23px,3.5vw,32px);letter-spacing:-.03em}
+.slead{color:var(--muted);max-width:64ch;margin-bottom:28px;font-size:16.5px}
+.sleaad-body{max-width:64ch}
+
+/* ---------- Cards ---------- */
+.card{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:20px}
+.card h3{font-size:16px;margin-bottom:8px}
+.card p{color:var(--muted);font-size:14.5px}
+.split{display:grid;gap:20px;grid-template-columns:1fr 1fr}
+.split--3{display:grid;gap:20px;grid-template-columns:repeat(3,1fr)}
+@media (max-width:760px){.split,.split--3{grid-template-columns:1fr}}
+
+/* ---------- Formulas ---------- */
+.fml{
+  font-family:var(--font-mono);font-size:15px;line-height:2.1;
+  background:var(--surface-2);border:1px solid var(--line);
+  border-radius:8px;padding:14px 18px;overflow-x:auto;
+  color:var(--fg);white-space:nowrap;
+}
+.fml--plain{background:transparent;border:0;padding:0}
+.fml .d{color:var(--data)}
+.fml .p{color:var(--pilot)}
+.fml .c{color:var(--comp)}
+.fml .m{color:var(--muted)}
+.fml small{font-size:12px;color:var(--faint)}
+
+ul.ticks{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:11px}
+ul.ticks li{position:relative;padding-left:22px;color:var(--muted);font-size:14.5px;line-height:1.6}
+ul.ticks li::before{
+  content:"";position:absolute;left:2px;top:.62em;width:7px;height:7px;border-radius:2px;
+  background:var(--data);
+}
+ul.ticks li.p::before{background:var(--pilot)}
+ul.ticks li.c::before{background:var(--comp)}
+ul.ticks li b{color:var(--fg);font-weight:500}
+
+/* ---------- Canvas ---------- */
+.cvwrap{position:relative;width:100%}
+canvas{display:block;width:100%;height:auto;max-width:100%}
+.cap{font-family:var(--font-mono);font-size:11.5px;color:var(--faint);margin-top:12px;line-height:1.6}
+
+/* ---------- Instrument panel ---------- */
+.scope{
+  background:var(--scope-bg);color:var(--scope-fg);
+  border-radius:14px;border:1px solid var(--scope-line);
+  padding:clamp(16px,2.6vw,26px);
+  box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 18px 44px -26px rgba(0,0,0,.6);
+}
+.scope__head{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--scope-line-soft)}
+.scope__title{font-family:var(--font-mono);font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:var(--scope-muted)}
+.scope__note{font-family:var(--font-mono);font-size:11.5px;color:var(--scope-muted);margin-left:auto}
+.bench{display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr);gap:clamp(18px,3vw,30px)}
+@media (max-width:860px){.bench{grid-template-columns:1fr}}
+
+.ctl{display:flex;flex-direction:column;gap:17px}
+.ctl__row label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:7px}
+.ctl__name{font-size:13.5px;color:var(--scope-fg)}
+.ctl__name i{font-style:normal;font-family:var(--font-mono);color:var(--scope-muted);font-size:12px;margin-left:5px}
+.ctl__val{font-family:var(--font-mono);font-size:13.5px;color:var(--scope-data);font-variant-numeric:tabular-nums;font-weight:500}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;cursor:pointer;display:block;
+}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:var(--scope-line)}
+input[type=range]::-moz-range-track{height:3px;border-radius:2px;background:var(--scope-line)}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:15px;height:15px;border-radius:50%;
+  background:var(--scope-data);border:2px solid var(--scope-bg);margin-top:-6px;
+  box-shadow:0 0 0 1px var(--scope-data);
+}
+input[type=range]::-moz-range-thumb{
+  width:11px;height:11px;border-radius:50%;background:var(--scope-data);
+  border:2px solid var(--scope-bg);box-shadow:0 0 0 1px var(--scope-data);
+}
+input[type=range]:focus-visible{outline:2px solid var(--scope-data);outline-offset:4px;border-radius:4px}
+select{
+  width:100%;font-family:var(--font-mono);font-size:13px;
+  background:var(--scope-panel-2);color:var(--scope-fg);
+  border:1px solid var(--scope-line);border-radius:7px;padding:8px 10px;
+}
+select:focus-visible{outline:2px solid var(--scope-data);outline-offset:2px}
+
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--scope-line-soft);border:1px solid var(--scope-line-soft);border-radius:9px;overflow:hidden;margin-bottom:18px}
+@media (max-width:640px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:var(--scope-panel);padding:12px 14px;min-width:0}
+.tile__k{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--scope-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile__v{font-family:var(--font-mono);font-size:clamp(17px,2.4vw,21px);font-weight:500;margin-top:5px;font-variant-numeric:tabular-nums;color:var(--scope-fg)}
+.tile__v small{font-size:11.5px;color:var(--scope-muted);font-weight:400;margin-left:2px}
+.tile--good .tile__v{color:var(--scope-good)}
+.tile--bad .tile__v{color:var(--scope-bad)}
+.tile--data .tile__v{color:var(--scope-data)}
+.tile--pilot .tile__v{color:var(--scope-pilot)}
+
+.charts{display:grid;gap:18px;grid-template-columns:1fr 1fr}
+@media (max-width:760px){.charts{grid-template-columns:1fr}}
+.chartbox{background:var(--scope-panel);border:1px solid var(--scope-line-soft);border-radius:9px;padding:12px 12px 6px;min-width:0}
+.chartbox__t{font-family:var(--font-mono);font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--scope-muted);margin-bottom:8px}
+.chartbox canvas{width:100%}
+
+.scatterrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;margin-top:18px}
+@media (max-width:760px){.scatterrow{grid-template-columns:1fr}}
+.assump{font-size:12.5px;color:var(--scope-muted);line-height:1.7;font-family:var(--font-mono)}
+.assump b{color:var(--scope-fg);font-weight:500}
+.assump code{color:var(--scope-data)}
+
+.btn{
+  font-family:var(--font-mono);font-size:12px;letter-spacing:.02em;
+  background:var(--scope-panel-2);color:var(--scope-fg);
+  border:1px solid var(--scope-line);border-radius:7px;
+  padding:7px 12px;cursor:pointer;transition:border-color .15s,color .15s;
+}
+.btn:hover{border-color:var(--scope-data);color:var(--scope-data)}
+.btn:focus-visible{outline:2px solid var(--scope-data);outline-offset:2px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.busy{font-family:var(--font-mono);font-size:11px;color:var(--scope-muted);opacity:0;transition:opacity .2s}
+.busy.on{opacity:1}
+
+/* ---------- Table ---------- */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:500;background:var(--surface-2)}
+tbody tr:last-child td{border-bottom:0}
+td.dim{color:var(--muted)}
+td b{font-weight:500}
+.chip{display:inline-block;font-family:var(--font-mono);font-size:11px;padding:2px 7px;border-radius:5px;white-space:nowrap}
+.chip--g{background:var(--data-soft);color:var(--data)}
+.chip--w{background:var(--pilot-soft);color:var(--pilot)}
+.chip--r{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}
+
+/* ---------- Conclusion ---------- */
+.callout{
+  border-left:2px solid var(--comp);padding:4px 0 4px 20px;margin-block:26px;
+}
+.callout p{font-size:clamp(16px,2.2vw,19px);color:var(--fg);line-height:1.6;max-width:60ch}
+.callout p b{color:var(--comp);font-weight:500}
+
+figure{margin:0}
+figure svg{display:block;width:100%;height:auto;max-width:100%}
+figcaption{font-family:var(--font-mono);font-size:11.5px;color:var(--faint);margin-top:12px;line-height:1.6}
+
+footer{
+  border-top:1px solid var(--line);padding-block:32px 44px;
+  font-family:var(--font-mono);font-size:11.5px;color:var(--faint);
+}
+footer p{max-width:70ch;line-height:1.75}
+footer a{color:var(--data)}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
+
+<div class="topbar">
+  <div class="topbar__in">
+    <div class="brand">Superimposed Pilot <b>SIP</b></div>
+    <nav class="rail" aria-label="Sections">
+      <a href="#s1">01 Superimpose</a>
+      <a href="#s2">02 Separate</a>
+      <a href="#s3">03 Iterate</a>
+      <a href="#s4">04 Bench</a>
+      <a href="#s5">05 Trade-off</a>
+    </nav>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- ================= HERO ================= -->
+  <header class="hero">
+    <div class="eyebrow">5G NR Uplink &middot; Reference Signal Design</div>
+    <h1>Stack the pilot on the data, <span class="hl">trade compute for spectrum</span></h1>
+    <p class="lede">
+      NR's DMRS occupies dedicated REs in the time-frequency grid, and those REs carry no data &mdash; pure spectrum overhead.
+      A superimposed pilot (SIP) inverts that: pilot and data are <em>added together on the same REs and sent as one signal</em>,
+      so dedicated pilot overhead falls to zero. The cost is that each becomes interference to the other, and pulling them apart takes iterative computation at the receiver.
+    </p>
+
+    <div class="stats">
+      <div class="stat stat--pilot">
+        <div class="stat__k">Dedicated pilot REs</div>
+        <div class="stat__v"><span class="from">12</span><span class="arw">→</span><span class="to">0</span></div>
+      </div>
+      <div class="stat">
+        <div class="stat__k">Data-bearing REs</div>
+        <div class="stat__v"><span class="from">156</span><span class="arw">→</span><span class="to">168</span></div>
+      </div>
+      <div class="stat">
+        <div class="stat__k">Pilot overhead</div>
+        <div class="stat__v"><span class="from">7.14%</span><span class="arw">→</span><span class="to">0%</span></div>
+      </div>
+      <div class="stat">
+        <div class="stat__k">Cost</div>
+        <div class="stat__v" style="font-size:15px;line-height:1.5;padding-top:6px">Pilot&nbsp;↔&nbsp;data<br>mutual interference</div>
+      </div>
+    </div>
+
+    <div class="gridcard">
+      <div class="gridcard__head">
+        <div class="chapters" role="group" aria-label="Overview animation chapters">
+          <button type="button" class="chap" data-act="0" aria-pressed="true">1 · Dedicated pilot</button>
+          <button type="button" class="chap" data-act="1" aria-pressed="false">2 · Superimpose</button>
+          <button type="button" class="chap" data-act="2" aria-pressed="false">3 · Peel back</button>
+          <button type="button" class="chap" data-act="3" aria-pressed="false">4 · Payoff</button>
+          <button type="button" class="chap chap--play" id="btnOvPlay">Pause</button>
+        </div>
+        <div class="gridlegend">
+          <span><i class="sw sw--d"></i>Data</span>
+          <span><i class="sw sw--p"></i>Pilot</span>
+          <span><i class="sw sw--b"></i>Data + pilot</span>
+        </div>
+      </div>
+      <div class="cvwrap">
+        <canvas id="cvOv" width="1040" height="560" role="img"
+          aria-label="Overview animation: one 14-by-12 resource grid transforming from dedicated TDM pilot symbols, to a pilot superimposed on all 168 resource elements, to round-by-round separation of data from pilot at the receiver, ending with the pilot-overhead saving."></canvas>
+      </div>
+      <p class="cap" id="capOv">Overview animation</p>
+    </div>
+  </header>
+
+  <!-- ================= 01 Superposition ================= -->
+  <section id="s1">
+    <div class="shead"><div class="snum">01</div><h2>How two signals share one RE</h2></div>
+    <p class="slead">
+      Superposition on the complex baseband is just vector addition. The data symbol x<sub>k</sub> and the pilot symbol s<sub>k</sub> are each
+      scaled by the power split ratio α and added, with total power held constant—in other words, the power the pilot takes is exactly the power the data gives up.
+    </p>
+
+    <div class="fml" style="margin-bottom:26px">
+      t<sub>k</sub> = <span class="d">√(1−α)·x<sub>k</sub></span> + <span class="p">√α·s<sub>k</sub></span>
+      &nbsp;&nbsp;<span class="m">,&nbsp; E|x<sub>k</sub>|² = |s<sub>k</sub>|² = 1,&nbsp; E|t<sub>k</sub>|² = 1</span>
+    </div>
+
+    <div class="split">
+      <div class="card">
+        <h3>Vector addition in the complex plane</h3>
+        <p style="margin-bottom:14px">The pilot term and the data term are placed orthogonally; their sum is the symbol actually transmitted.</p>
+        <div class="cvwrap"><canvas id="cvVec" width="720" height="520" role="img"
+          aria-label="Complex-plane animation: the data vector and the pilot vector placed head to tail, forming the transmitted symbol"></canvas></div>
+        <p class="cap" id="capVec">—</p>
+      </div>
+      <div class="card">
+        <h3>Time-frequency resources, symbol by symbol</h3>
+        <p style="margin-bottom:14px">Look at the real part of three sequences: the data power is pushed down and the pilot rides out with it.</p>
+        <div class="cvwrap"><canvas id="cvStem" width="720" height="520" role="img"
+          aria-label="Three-panel stem plot: data symbols, pilot symbols, and the transmitted symbol after superposition"></canvas></div>
+        <p class="cap">After scaling <span class="mono" id="capStem">α = 0.10</span>: the data loses 10·log₁₀(1−α) dB of power, and the pilot gains 10·log₁₀(α) dB of transmit power.</p>
+      </div>
+    </div>
+
+    <div class="split" style="margin-top:20px">
+      <div class="card">
+        <h3>Why the pilot must be constant-modulus</h3>
+        <ul class="ticks" style="margin-top:10px">
+          <li class="p"><b>|s<sub>k</sub>| = 1, constant</b>: the superimposed envelope does not fluctuate extra, so the uplink PA need not back off power for it</li>
+          <li class="p"><b>Good periodic autocorrelation</b>: Zadoff-Chu sequences have low correlation sidelobes, so the correlator can pull the pilot out cleanly</li>
+          <li class="p"><b>Nearly independent of the data after scrambling</b>: NR scrambles DMRS with a Gold sequence precisely so the pilot does not sit on the data's structure</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>The cost shows up immediately</h3>
+        <ul class="ticks" style="margin-top:10px">
+          <li><b>The data loses (1−α) of its power</b>: about −0.46 dB at α = 0.1, and −3 dB at α = 0.5</li>
+          <li><b>The receiver sees one lump of a sum signal</b>: y<sub>k</sub> = h·t<sub>k</sub> + n<sub>k</sub>, with neither pilot nor data marked out</li>
+          <li><b>Separation can only lean on what is known</b>: the receiver knows s<sub>k</sub> in full, and that known information is the only lever available</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 02 Separation ================= -->
+  <section id="s2">
+    <div class="shead"><div class="snum">02</div><h2>The correlator: pulling the pilot out of the data</h2></div>
+    <p class="slead">
+      The receiver estimates the channel with a correlator: multiply the received sample on each RE by the conjugate of the known pilot, then average.
+      The averaging is the key—the pilot terms add in phase, while the random data terms cancel themselves out.
+    </p>
+
+    <div class="fml" style="margin-bottom:26px">
+      ĥ = <span class="m">1/N</span> Σ<sub>k</sub> y<sub>k</sub> s<sub>k</sub><sup>*</sup> ∕ √α
+      = <span class="c">h</span> + <span class="d">h·√((1−α)/α)·(1/N)Σ x<sub>k</sub>s<sub>k</sub><sup>*</sup></span>
+      + <span class="p">(1/(√α N))Σ n<sub>k</sub>s<sub>k</sub><sup>*</sup></span>
+    </div>
+
+    <div class="card" style="margin-bottom:20px">
+      <h3>The trajectory of the accumulating sum</h3>
+      <p style="margin-bottom:14px">
+        In the complex plane, the partial sum S<sub>m</sub> over the first m REs traces a path as m grows.
+        The purple endpoint is the true channel h; the gray circle is the uncertainty contributed by the data term, its radius shrinking as 1/√m.
+      </p>
+      <div class="cvwrap"><canvas id="cvCorr" width="900" height="460" role="img"
+        aria-label="Complex-plane animation: the correlator partial sum converges toward the true channel as more REs accumulate"></canvas></div>
+      <p class="cap" id="capCorr">—</p>
+    </div>
+
+    <div class="split--3">
+      <div class="card">
+        <h3>The pilot term: stands its ground</h3>
+        <p>h·√α has the same phase for every k, so the N terms add directly and the magnitude grows as N—after dividing by N it sits stably at h.</p>
+      </div>
+      <div class="card">
+        <h3>The data term: cancels itself</h3>
+        <p>x<sub>k</sub>s<sub>k</sub><sup>*</sup> is zero-mean and mutually independent, so the sum of N terms has a variance growing only as N and a magnitude growing as √N—after dividing by N the residual shrinks as 1/√N.</p>
+      </div>
+      <div class="card">
+        <h3>The noise term: averaged away</h3>
+        <p>Noise likewise shrinks as 1/√N, but because the pilot carries only α of the power, the estimate must be divided by √α, which amplifies the noise by 1/√α.</p>
+      </div>
+    </div>
+
+    <div class="callout" style="margin-top:28px">
+      <p>
+        Writing the three terms together gives the normalized mean squared error of the channel estimate:
+        <b>NMSE = [(1−α) + 1/γ] / (αN)</b>.
+        In the numerator, (1−α) is data interference and 1/γ is noise; the αN in the denominator is the coherent gain from the pilot correlation length N.
+      </p>
+    </div>
+
+    <p class="slead" style="margin-bottom:0">
+      Mind where N sits: <b style="color:var(--fg)">the longer the correlation length N, the harder the data interference is suppressed</b>.
+      One slot of one PRB is 168 REs, and 1/N already pushes the data term down to −22 dB.
+      TDM only escapes this issue because its pilot REs carry no data at all.
+    </p>
+  </section>
+
+  <!-- ================= 03 Iteration ================= -->
+  <section id="s3">
+    <div class="shead"><div class="snum">03</div><h2>Iterative reception: peeling the interference off layer by layer</h2></div>
+    <p class="slead">
+      The correlator treats the data as noise and throws information away—the data is unknown, but it comes from a <em>known constellation</em>.
+      Detect the data with a rough channel estimate first, then use the detected data to clean up the channel estimate, and repeat.
+    </p>
+
+    <div class="split" style="align-items:start">
+      <figure class="card">
+        <svg viewBox="0 0 640 300" role="img" aria-label="Iterative receiver flow chart: the initial channel estimate enters a loop of data detection, reconstruction and cancellation, and channel re-estimation">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path>
+            </marker>
+            <marker id="ahc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#7C5BD6"></path>
+            </marker>
+          </defs>
+
+          <g font-family="IBM Plex Mono, monospace" font-size="12.5" fill="currentColor">
+            <!-- box 1 -->
+            <rect x="18" y="72" width="132" height="52" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+            <text x="84" y="94" text-anchor="middle">Initial channel estimate</text>
+            <text x="84" y="111" text-anchor="middle" opacity=".65" font-size="11">Correlator · all N REs</text>
+
+            <!-- arrow 1 -->
+            <line x1="152" y1="98" x2="196" y2="98" stroke="currentColor" stroke-width="1.4" marker-end="url(#ah)"></line>
+
+            <!-- box 2 -->
+            <rect x="200" y="72" width="122" height="52" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+            <text x="261" y="94" text-anchor="middle">Data detection</text>
+            <text x="261" y="111" text-anchor="middle" opacity=".65" font-size="11">Subtract pilot · equalize · decide</text>
+
+            <!-- arrow 2 -->
+            <line x1="324" y1="98" x2="368" y2="98" stroke="currentColor" stroke-width="1.4" marker-end="url(#ah)"></line>
+
+            <!-- box 3 -->
+            <rect x="372" y="72" width="132" height="52" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+            <text x="438" y="94" text-anchor="middle">Reconstruction &amp; cancellation</text>
+            <text x="438" y="111" text-anchor="middle" opacity=".65" font-size="11">ĥ·√(1−α)·x̂</text>
+
+            <!-- arrow 3 -->
+            <line x1="506" y1="98" x2="550" y2="98" stroke="currentColor" stroke-width="1.4" marker-end="url(#ah)"></line>
+
+            <!-- box 4 -->
+            <rect x="470" y="176" width="132" height="52" rx="8" fill="none" stroke="#7C5BD6" stroke-width="1.5"></rect>
+            <text x="536" y="198" text-anchor="middle" fill="#7C5BD6">Channel re-estimation</text>
+            <text x="536" y="215" text-anchor="middle" fill="#7C5BD6" opacity=".7" font-size="11">Correlator · interference removed</text>
+
+            <!-- feedback path -->
+            <path d="M536,176 L536,150 L261,150 L261,126" fill="none" stroke="#7C5BD6" stroke-width="1.5"
+                  stroke-dasharray="5 4" marker-end="url(#ahc)"></path>
+            <text x="398" y="143" text-anchor="middle" fill="#7C5BD6" font-size="11.5">Iterations 2…K</text>
+
+            <!-- exit -->
+            <line x1="438" y1="124" x2="438" y2="252" stroke="currentColor" stroke-width="1.4" marker-end="url(#ah)"></line>
+            <text x="438" y="272" text-anchor="middle" opacity=".75" font-size="11.5">Output to demodulation</text>
+          </g>
+        </svg>
+        <figcaption>Every receiver iteration feeds the channel estimator a little less data interference. The first round is the dirtiest; after that it cleans up fast.</figcaption>
+      </figure>
+
+      <div>
+        <div class="card" style="margin-bottom:20px">
+          <h3>Iteration convergence (measured)</h3>
+          <p style="margin-bottom:14px">Channel-estimate NMSE against iteration count. The last bar is the TDM reference at the same pilot energy.</p>
+          <div class="cvwrap"><canvas id="cvIter" width="640" height="420" role="img"
+            aria-label="Bar chart: channel estimation error falls round by round with each iteration"></canvas></div>
+          <p class="cap" id="capIter">—</p>
+        </div>
+        <div class="card">
+          <h3>What iteration buys</h3>
+          <p>
+            Once the data has been decided it is as much a <b style="color:var(--fg)">known sequence</b> as the pilot.
+            Treat the whole reconstructed sequence t̂ = √(1−α)x̂ + √α·s as the matched-filter reference, and
+            the estimation error drops from <span class="mono">[(1−α)+1/γ]/(αN)</span> to
+            <span class="mono">≈1/(Nγ)</span>.
+          </p>
+          <p style="margin-top:12px">
+            The denominator goes from αN to N: <b style="color:var(--fg)">the pilot carries only α of the power,
+            but the data's (1−α) is now counted in the estimate too</b>. That is SIP's real ledger—
+            it does not save pilot REs, it turns the data itself into extra pilot.
+          </p>
+          <p style="margin-top:12px">
+            But this step has a precondition: <b style="color:var(--fg)">the decisions must first be roughly right</b>.
+            Data can serve as pilot only if it is decided correctly; decided wrong, it is interference mixed into the reference sequence,
+            and iteration pushes the estimate further astray. The chart above is recomputed live from the bench parameters—
+            switch the modulation to 64QAM and shrink N, and the bars <b style="color:var(--bad)">rise</b> round by round instead of falling,
+            and the bench readout flags "bootstrap failure" outright.
+          </p>
+          <p style="margin-top:12px;color:var(--muted)">
+            The combining weight is measured from residuals, not guessed: this page uses <b style="color:var(--fg)">cross-validation</b>—
+            fit ĥ_da on half the REs, then measure the residual on the other half. This step cannot be skipped:
+            fitting and measuring the residual on the same data lets least squares absorb noise into ĥ,
+            the residual is always underestimated (measured gaps reach two orders of magnitude), the weight stays pinned to the data-aided estimate,
+            and it will not come down even when the decisions are wrong. With unbiased residuals the weight points the right way in the normal operating range—
+            more decision errors, and ĥ_da is automatically down-weighted.
+          </p>
+          <p style="margin-top:12px;color:var(--muted)">
+            To be clear, this fallback is <b style="color:var(--fg)">partial</b>.
+            In the corner where the link is completely broken (for example γ=0 dB, 64QAM, N=24, BER 0.43),
+            both estimates are equally bad, the weight cannot tell them apart, and iteration costs another one or two dB of NMSE.
+            It never diverges under any parameters—it converges to a plateau and stops—but those few dB are a real loss.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 04 Bench ================= -->
+  <section id="s4">
+    <div class="shead"><div class="snum">04</div><h2>Bench</h2></div>
+    <p class="slead">
+      Below is a link simulator running in the browser: every parameter change reruns the Monte Carlo,
+      running the full chain "transmit → flat fading → correlation estimate → iterative detection → decision". The curves and constellations are really computed, not pre-drawn.
+    </p>
+
+    <div class="scope">
+      <div class="scope__head">
+        <div class="scope__title">SIP link simulation · flat fading · Monte Carlo</div>
+        <div class="busy" id="busy">Computing…</div>
+        <div class="scope__note" id="scopeNote">—</div>
+      </div>
+
+      <div class="bench">
+        <!-- Controls column -->
+        <div class="ctl">
+          <div class="ctl__row">
+            <label for="rAlpha"><span class="ctl__name">Pilot power ratio <i>α</i></span><span class="ctl__val" id="vAlpha">0.10</span></label>
+            <input type="range" id="rAlpha" min="0.01" max="0.5" step="0.005" value="0.1">
+          </div>
+          <div class="ctl__row">
+            <label for="rSnr"><span class="ctl__name">Receive SNR <i>γ</i></span><span class="ctl__val" id="vSnr">15 dB</span></label>
+            <input type="range" id="rSnr" min="0" max="30" step="0.5" value="15">
+          </div>
+          <div class="ctl__row">
+            <label for="rN"><span class="ctl__name">Correlation length <i>N</i> (REs, 1 PRB = 168)</span><span class="ctl__val" id="vN">168</span></label>
+            <input type="range" id="rN" min="12" max="1344" step="12" value="168">
+          </div>
+          <div class="ctl__row">
+            <label for="rIter"><span class="ctl__name">Iterations <i>K</i></span><span class="ctl__val" id="vIter">3</span></label>
+            <input type="range" id="rIter" min="1" max="6" step="1" value="3">
+          </div>
+          <div class="ctl__row">
+            <label for="selMod"><span class="ctl__name">Data modulation</span></label>
+            <select id="selMod">
+              <option value="4">QPSK (2 bit/symbol)</option>
+              <option value="16">16QAM (4 bit/symbol)</option>
+              <option value="64">64QAM (6 bit/symbol)</option>
+            </select>
+          </div>
+          <div class="ctl__row">
+            <label for="selRho"><span class="ctl__name">Reference TDM pilot overhead <i>ρ</i></span></label>
+            <select id="selRho">
+              <option value="0.0357">3.57% · single-symbol DMRS, comb-2</option>
+              <option value="0.0714" selected>7.14% · double-symbol DMRS</option>
+              <option value="0.1429">14.29% · high-mobility 4-symbol</option>
+            </select>
+          </div>
+          <div class="btnrow">
+            <button type="button" class="btn" id="btnEqual">Set α = ρ (equal estimation quality)</button>
+            <button type="button" class="btn" id="btnOpt">Jump to optimal α</button>
+          </div>
+          <div class="assump" style="border-top:1px solid var(--scope-line-soft);padding-top:14px">
+            <b>Model assumptions</b><br>
+            · Unit-gain flat channel <code>h = 1</code>, per-RE receive SNR <code>γ</code><br>
+            · Data <code>E|x|²=1</code>, pilot is a scrambled ZC sequence <code>|s|=1</code><br>
+            · Channel estimation uses all <code>N</code> REs (the set shared by pilot and data)<br>
+            · Ideal synchronization, no phase noise, no PA nonlinearity<br>
+            · BER counted from the Gray-mapped bit error rate of the decided symbols<br>
+            · <b>Uncoded, hard decision</b>: no FEC, no soft-information feedback. With LDPC the bootstrap threshold drops markedly<br>
+            · Goodput = (1−BER)·log₂(M) bit/RE
+          </div>
+        </div>
+
+        <!-- Results column -->
+        <div style="min-width:0">
+          <div class="tiles">
+            <div class="tile tile--data">
+              <div class="tile__k">Data SINR</div>
+              <div class="tile__v" id="tSinr">—<small>dB</small></div>
+            </div>
+            <div class="tile tile--pilot">
+              <div class="tile__k">Channel-estimate NMSE</div>
+              <div class="tile__v" id="tNmse">—<small>dB</small></div>
+            </div>
+            <div class="tile">
+              <div class="tile__k">BER</div>
+              <div class="tile__v" id="tBer">—</div>
+            </div>
+            <div class="tile" id="tGainTile">
+              <div class="tile__k">Goodput vs TDM</div>
+              <div class="tile__v" id="tGain">—</div>
+            </div>
+          </div>
+
+          <div class="charts">
+            <div class="chartbox">
+              <div class="chartbox__t">Channel estimation error vs α</div>
+              <canvas id="cvNmse" width="760" height="480" role="img"
+                aria-label="Line chart: channel-estimate NMSE against the power split ratio α, comparing iteration counts"></canvas>
+            </div>
+            <div class="chartbox">
+              <div class="chartbox__t">Goodput vs α</div>
+              <canvas id="cvGp" width="760" height="480" role="img"
+                aria-label="Line chart: goodput against the power split ratio α, compared with the TDM baseline"></canvas>
+            </div>
+          </div>
+
+          <div class="scatterrow">
+            <div class="chartbox">
+              <div class="chartbox__t">Equalized constellation (measured points)</div>
+              <canvas id="cvScat" width="620" height="620" role="img"
+                aria-label="Scatter plot: equalized received symbol clouds and ideal constellation points"></canvas>
+            </div>
+            <div class="chartbox">
+              <div class="chartbox__t">Current configuration readout</div>
+              <div class="assump" id="readout" style="padding-top:6px">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 05 Trade-offs ================= -->
+  <section id="s5">
+    <div class="shead"><div class="snum">05</div><h2>Trade-offs: what SIP buys and what it pays</h2></div>
+    <p class="slead">
+      Both routes side by side in one table. SIP's ceiling is high—what it dodges is exactly TDM's 7.14% pilot overhead—
+      but that gain is not free: it depends on whether the iteration bootstraps, and bootstrap has a threshold.
+    </p>
+
+    <div class="tablewrap" style="margin-bottom:26px">
+      <table>
+        <thead>
+          <tr><th style="width:22%">Aspect</th><th style="width:39%">TDM DMRS (NR as deployed)</th><th style="width:39%">Superimposed pilot SIP</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Pilot RE overhead</b></td>
+            <td class="dim">3.6% ~ 14.3%, rising with the number of DMRS symbols</td>
+            <td><span class="chip chip--g">0</span> every RE carries data</td>
+          </tr>
+          <tr>
+            <td><b>Data power loss</b></td>
+            <td class="dim">None. Data REs transmit at full power</td>
+            <td class="dim">10·log₁₀(1−α), −0.46 dB at α=0.1</td>
+          </tr>
+          <tr>
+            <td><b>Interference in channel estimation</b></td>
+            <td class="dim">Noise only</td>
+            <td class="dim">Noise + data, suppressed by 1/N coherent averaging</td>
+          </tr>
+          <tr>
+            <td><b>First-round estimate quality</b></td>
+            <td class="dim"><code>1/(ρNγ)</code>: ρN REs send pilot at full power</td>
+            <td class="dim"><code>[(1−α)+1/γ]/(αN)</code>: more REs, but the pilot gets only α of the power and is drowned by the data</td>
+          </tr>
+          <tr>
+            <td><b>Resulting estimation gap</b></td>
+            <td class="dim">Baseline</td>
+            <td class="dim">At α=0.1 and γ=20 dB it is <b>about 18 dB worse</b> than TDM; this is the source of all of SIP's risk</td>
+          </tr>
+          <tr>
+            <td><b>Receiver complexity</b></td>
+            <td><span class="chip chip--g">Low</span> a single correlation suffices</td>
+            <td><span class="chip chip--r">High</span> needs iterative detection, soft information, reconstruction and cancellation</td>
+          </tr>
+          <tr>
+            <td><b>Low-SNR behavior</b></td>
+            <td class="dim">Robust. The pilot is not polluted by data</td>
+            <td class="dim">Threshold effect: errors in the first-round decision pollute the iterations</td>
+          </tr>
+          <tr>
+            <td><b>Bootstrap threshold</b></td>
+            <td><span class="chip chip--g">None</span> unaffected by modulation order</td>
+            <td><span class="chip chip--r">Critical constraint</span> iteration requires the first-round decision to be essentially correct; <b>the higher the modulation order, the harder this gate is to pass</b></td>
+          </tr>
+          <tr>
+            <td><b>High-order modulation</b></td>
+            <td class="dim">Normal. Estimation accuracy is more than sufficient</td>
+            <td class="dim">Measured on this page: 4QAM / 16QAM pass the threshold at N=168; <b>uncoded 64QAM needs N in the several hundreds to turn it around</b> (about 340 at γ=25 dB, about 670 at γ=20 dB, and still losing at 1344 at γ=15 dB), and at small N it always loses to TDM</td>
+          </tr>
+          <tr>
+            <td><b>Small-allocation scenarios</b></td>
+            <td><span class="chip chip--g">Good</span> unaffected by N</td>
+            <td><span class="chip chip--w">Degrades</span> with small N the 1/N suppression is insufficient; iteration has to make up the difference</td>
+          </tr>
+          <tr>
+            <td><b>Uplink power amplifier</b></td>
+            <td class="dim">DMRS and data are time-division multiplexed; little backoff pressure</td>
+            <td class="dim">Superposition raises PAPR; a constant-modulus pilot mitigates but cannot remove it</td>
+          </tr>
+          <tr>
+            <td><b>Standards status</b></td>
+            <td>Adopted in NR Rel-15/16/17</td>
+            <td class="dim">Academic and proprietary implementations; evaluated by 3GPP but not adopted</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="split">
+      <div class="card">
+        <h3>When SIP pays off</h3>
+        <p class="dim" style="margin-top:10px;font-size:13.5px">
+          Boils down to one sentence: <b>the first-round estimate must be good enough for the decisions to be essentially correct</b>, so that the iterations can bootstrap.
+          The first-round effective SNR is roughly <code>(1−α)γ / (1 + (1−α)γ·NMSE₀)</code>,
+          where <code>NMSE₀ = [(1−α)+1/γ]/(αN)</code>. It must cross the line for "deciding correctly" on the constellation—
+          about 10 dB for QPSK, 15 dB for 16QAM, 18 dB for 64QAM.
+        </p>
+        <ul class="ticks" style="margin-top:10px">
+          <li><b>Correlation length N large enough</b>: this is the only "free" lever; as N ↑, NMSE₀ falls linearly</li>
+          <li><b>Low modulation order</b>: QPSK / 16QAM clear the threshold easily within a few hundred REs</li>
+          <li><b>Channel coding as a backstop</b>: the decoder can suppress decision errors and greatly lowers the threshold. This is exactly what real systems rely on</li>
+          <li><b>Ample receiver compute</b>: at the base station or on a compute-rich terminal, the cost of iteration is acceptable</li>
+          <li><b>Spectral efficiency matters</b>: a few percentage points of throughput get amplified in a multi-user cell</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>When not to use it</h3>
+        <ul class="ticks" style="margin-top:10px">
+          <li class="p"><b>Uncoded high-order modulation</b>: at 64QAM and above the first-round estimate cannot support the decisions; the iterations not only fail to converge but amplify the errors—measured on this page, it loses to TDM by a few percentage points</li>
+          <li class="p"><b>Small packets + small allocations</b>: for short packets of a few PRBs in mMTC, N is too small; the data is gone before the iterations converge</li>
+          <li class="p"><b>Low-SNR cell-edge users</b>: the threshold effect makes SIP worse than TDM</li>
+          <li class="p"><b>Power-limited uplink</b>: higher PAPR forces backoff, cancelling out the spectral gain</li>
+          <li class="p"><b>High-speed mobility</b>: the channel changes before the iterations converge; pilot density is the real necessity</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout" style="margin-top:34px">
+      <p>
+        SIP is not a "better DMRS"; it is <b>a trade of receiver compute for spectral overhead</b>.
+        The trade has one hard precondition: the iterations must bootstrap, and bootstrapping requires the first-round decisions to be essentially correct.
+        Three parameters decide success or failure—correlation length <code>N</code>, channel SNR, modulation order—
+        if any one of them is unfavorable, SIP flips from "a few percentage points for free" to "a few percentage points lost".
+        NR chose TDM not because it cannot capture the gain, but because that gain is <b>conditional</b>, and a standard must serve all conditions.
+      </p>
+    </div>
+
+    <footer>
+      <p>
+        Every curve and scatter point on this page is computed in real time by a Monte Carlo link simulation in the browser; the model assumptions are in the bench panel.
+        The parameters use a common 5G NR uplink configuration: 1 PRB × 14 symbols = 168 REs, Type-1 comb-2 DMRS.
+        The channel is a unit-gain flat model, so the readouts can be compared directly with the closed form; with Rayleigh fading or a frequency-selective channel,
+        zero-forcing equalization must divide by |h|², and since E[1/|h|²] diverges, the average SINR is dominated by deep fades—the trend holds but the readouts need a separate definition.
+      </p>
+    </footer>
+  </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+var RM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* =========================================================
+   Theme color readout
+   ========================================================= */
+var tokenCache = null;
+function tokens(){
+  if(tokenCache) return tokenCache;
+  var cs = getComputedStyle(document.documentElement);
+  function g(n){ return cs.getPropertyValue(n).trim(); }
+  tokenCache = {
+    fg:g("--fg"), muted:g("--muted"), faint:g("--faint"),
+    line:g("--line"), surface:g("--surface"), surface2:g("--surface-2"),
+    data:g("--data"), pilot:g("--pilot"), comp:g("--comp"),
+    good:g("--good"), warn:g("--warn"), bad:g("--bad"), mono:g("--font-mono"),
+    sFg:g("--scope-fg"), sMuted:g("--scope-muted"), sLine:g("--scope-line"),
+    sLineSoft:g("--scope-line-soft"), sPanel:g("--scope-panel"),
+    sData:g("--scope-data"), sPilot:g("--scope-pilot"),
+    sComp:g("--scope-comp"), sGood:g("--scope-good"), sBad:g("--scope-bad")
+  };
+  return tokenCache;
+}
+function dropTokens(){ tokenCache = null; }
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function(){
+  dropTokens(); redrawAll();
+});
+new MutationObserver(function(){ dropTokens(); redrawAll(); })
+  .observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
+
+/* =========================================================
+   canvas utilities
+   ========================================================= */
+function fit(cv){
+  var dpr = Math.min(window.devicePixelRatio||1, 2.5);
+  // Keep the authored logical size separate from the Retina backing buffer.
+  // Reading cv.width again would multiply the buffer by DPR on every frame.
+  var w = cv._w || cv.width, h = cv._h || cv.height;
+  if(cv._w === w && cv._h === h && cv._dpr === dpr) return cv.getContext("2d");
+  cv._w = w; cv._h = h; cv._dpr = dpr;
+  cv.style.height = "auto";
+  cv.width = Math.round(w*dpr);
+  cv.height = Math.round(h*dpr);
+  var ctx = cv.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return ctx;
+}
+
+/* ---------- shared animation helpers ----------
+
+   frameDt is the fix for the "jumps frame by frame" complaint: every loop used to advance by a
+   constant per frame, so playback speed tracked the display's refresh rate and any long frame
+   showed up as a lurch. Integrating real elapsed time makes motion independent of refresh rate.
+
+   The `typeof now !== "number"` guard is load-bearing, not defensive noise: the startup call and
+   the IntersectionObserver resume both invoke the loops with no argument, so `now` would be
+   undefined, dt would be NaN, and NaN fails every comparison — permanently freezing the loop. */
+function frameDt(now, st){
+  if(typeof now !== "number") now = performance.now();
+  if(!st.last){ st.last = now; return 0; }
+  var dt = (now - st.last)/1000;
+  st.last = now;
+  if(dt < 0) dt = 0;
+  if(dt > 0.05) dt = 0.05;      /* tab switch or a long frame must not teleport the animation */
+  return dt;
+}
+function easeInOut(u){ return u < 0.5 ? 4*u*u*u : 1 - Math.pow(-2*u + 2, 3)/2; }
+function band(u, a, b){ var v = (u-a)/(b-a); return v < 0 ? 0 : v > 1 ? 1 : v; }
+function smooth(v){ return v*v*(3-2*v); }
+function lerp(a, b, u){ return a + (b-a)*u; }
+
+/* Arrow drawing, lifted out of drawVec so the overview can share it.
+   ctx is passed explicitly: the original closed over drawVec's ctx, and lifting it while
+   keeping the closure would silently bind to the wrong context. */
+function arrow(ctx, x0, y0, x1, y1, color, w){
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = w;
+  ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
+  var ang = Math.atan2(y1-y0, x1-x0);
+  ctx.beginPath();
+  ctx.moveTo(x1,y1);
+  ctx.lineTo(x1-11*Math.cos(ang-0.36), y1-11*Math.sin(ang-0.36));
+  ctx.lineTo(x1-11*Math.cos(ang+0.36), y1-11*Math.sin(ang+0.36));
+  ctx.closePath(); ctx.fill();
+}
+
+/* =========================================================
+   Random and complex-number utilities
+   ========================================================= */
+function makeRng(seed){
+  var a = seed>>>0 || 1, b = 0x9E3779B9, c = 0x85EBCA6B, d = 0xC2B2AE35;
+  return function(){
+    a|=0; b|=0; c|=0; d|=0;
+    var t = (a ^ (a<<11))>>>0;
+    a=b; b=c; c=d;
+    d = ((d ^ (d>>>19)) ^ (t ^ (t>>>8)))>>>0;
+    return d / 4294967296;
+  };
+}
+function gauss(rng){
+  var u=0, v=0;
+  while(u===0) u=rng();
+  while(v===0) v=rng();
+  return Math.sqrt(-2*Math.log(u)) * Math.cos(2*Math.PI*v);
+}
+
+/* Constellation: PAM levels on each axis (total average power normalized to 1) */
+var SQ2 = Math.SQRT1_2, SQ10 = Math.sqrt(10), SQ42 = Math.sqrt(42);
+var CONST = {
+  4:  {bits:2, levels:[-SQ2, SQ2]},
+  16: {bits:4, levels:[-3/SQ10, -1/SQ10, 1/SQ10, 3/SQ10]},
+  64: {bits:6, levels:[-7/SQ42, -5/SQ42, -3/SQ42, -1/SQ42, 1/SQ42, 3/SQ42, 5/SQ42, 7/SQ42]}
+};
+function grayOf(i){ return i ^ (i>>1); }
+function grayBitsVec(L){
+  var bits = Math.round(Math.log2(L)), out = [];
+  for(var i=0;i<L;i++){
+    var g = grayOf(i), arr = [];
+    for(var j=bits-1;j>=0;j--) arr.push((g>>j)&1);
+    out.push(arr);
+  }
+  return out;
+}
+function sliceAxis(v, levels){
+  var best=0, bd=Infinity;
+  for(var i=0;i<levels.length;i++){
+    var d = v-levels[i]; if(d<0) d=-d;
+    if(d<bd){ bd=d; best=i; }
+  }
+  return best;
+}
+
+/* Scrambled Zadoff-Chu pilot sequence, |s_k| = 1 */
+function makePilot(N, seed){
+  var rng = makeRng(seed>>>0);
+  var re = new Float64Array(N), im = new Float64Array(N);
+  for(var k=0;k<N;k++){
+    var ph = -Math.PI * k * k / N;
+    var zr = Math.cos(ph), zi = Math.sin(ph);
+    /* QPSK approximation of Gold-sequence scrambling: keeps pilot and data approximately independent */
+    var q = (rng()*4)|0;
+    var cr = (q===0?1:q===1?0:q===2?-1:0);
+    var ci = (q===0?0:q===1?1:q===2?0:-1);
+    re[k] = zr*cr - zi*ci;
+    im[k] = zr*ci + zi*cr;
+  }
+  return {re:re, im:im};
+}
+
+/* =========================================================
+   SIP Monte Carlo simulation
+   ========================================================= */
+/* Overview-trace helper: equalize with a given channel estimate and append the resulting
+   points. It reads existing arrays only and calls no rng(), which is what guarantees that
+   turning p.trace on cannot shift the random stream — every existing caller stays identical. */
+function traceEqualize(dst, yr, yi, er, ei, sRe, sIm, aP, aD, N, stride){
+  var den = er*er + ei*ei; if(den < 1e-12) den = 1e-12;
+  for(var k=0;k<N;k+=stride){
+    var rr = yr[k] - aP*(er*sRe[k] - ei*sIm[k]);
+    var ri = yi[k] - aP*(er*sIm[k] + ei*sRe[k]);
+    dst.re.push(((rr*er + ri*ei)/den)/aD);
+    dst.im.push(((ri*er - rr*ei)/den)/aD);
+  }
+}
+function simSip(p){
+  var N = p.N, M = p.M, K = p.iters, trials = p.trials;
+  var gamma = Math.pow(10, p.gammaDb/10);
+  var nsd = Math.sqrt(1/(2*gamma));           /* E|n|² = 1/γ */
+  var alpha = p.alpha, aP = Math.sqrt(alpha), aD = Math.sqrt(1-alpha);
+  var C = CONST[M], levels = C.levels, L = levels.length, bitsPerSym = C.bits;
+  var bitsPerAxis = bitsPerSym >> 1;
+  var GB = grayBitsVec(L);
+  var pilot = makePilot(N, 20240701);
+  var sRe = pilot.re, sIm = pilot.im;
+
+  var rng = makeRng(p.seed>>>0 || 7);
+  var xr = new Float64Array(N), xi = new Float64Array(N);
+  var ii = new Int32Array(N), iq = new Int32Array(N);
+  var tr = new Float64Array(N), ti = new Float64Array(N);
+  var yr = new Float64Array(N), yi = new Float64Array(N);
+  var dRe = new Float64Array(N), dIm = new Float64Array(N);
+  var tRe = new Float64Array(N), tIm = new Float64Array(N);
+
+  var nmseIter = new Float64Array(K+1);
+  var nmseFinal = 0, sinrErr = 0, sinrCnt = 0, bitErr = 0, bitTot = 0;
+  var scatRe = [], scatIm = [];
+  var scatCap = 2200;
+
+  /* Optional per-round trace, used only by the hero overview animation.
+     When p.trace is off nothing below executes and every existing result is byte-identical. */
+  var TRACE = !!p.trace;
+  var traceTrials = TRACE ? Math.min(trials, p.traceTrials || 16) : 0;
+  var traceStride = p.traceStride || 4;
+  var trEstRe = null, trEstIm = null, trAllRe = null, trAllIm = null, trScat = null;
+  if(TRACE){
+    trEstRe = new Float64Array(K+1); trEstIm = new Float64Array(K+1);
+    trAllRe = new Float64Array(traceTrials*(K+1)); trAllIm = new Float64Array(traceTrials*(K+1));
+    trScat = []; for(var i3=0;i3<=K;i3++) trScat.push({re:[], im:[]});
+  }
+  /* Record one round of one trial: the estimate itself, the per-trial estimate, and the
+     equalized cloud. Every round appends the same (trial, RE-stride) sequence, so point i of
+     round r and point i of round r−1 correspond to each other — that correspondence is what
+     lets the hero animate the cloud contracting rather than teleporting between rounds. */
+  function traceRound(r, t, er, ei){
+    trEstRe[r] += er; trEstIm[r] += ei;
+    trAllRe[t*(K+1)+r] = er; trAllIm[t*(K+1)+r] = ei;
+    traceEqualize(trScat[r], yr, yi, er, ei, sRe, sIm, aP, aD, N, traceStride);
+  }
+
+  for(var t=0;t<trials;t++){
+    /* Unit-gain flat channel h=1: all of γ goes into the SNR.
+       If h were random (Rayleigh), zero-forcing equalization would divide by |h|², and E[1/|h|²] diverges—
+       the statistics would be dominated by extremely deep fades, and the readout would jump randomly and no longer match the closed form. */
+    var hr = 1, hi = 0;
+    for(var k=0;k<N;k++){
+      ii[k] = (rng()*L)|0; iq[k] = (rng()*L)|0;
+      xr[k] = levels[ii[k]]; xi[k] = levels[iq[k]];
+      tr[k] = aD*xr[k] + aP*sRe[k];
+      ti[k] = aD*xi[k] + aP*sIm[k];
+    }
+    for(k=0;k<N;k++){
+      var nr = gauss(rng)*nsd, ni = gauss(rng)*nsd;
+      yr[k] = hr*tr[k] - hi*ti[k] + nr;
+      yi[k] = hr*ti[k] + hi*tr[k] + ni;
+    }
+
+    /* --- Estimate A: pure pilot correlation. Fixed throughout, not part of any feedback --- */
+    var cr=0, ci=0;
+    for(k=0;k<N;k++){ cr += yr[k]*sRe[k] + yi[k]*sIm[k]; ci += yi[k]*sRe[k] - yr[k]*sIm[k]; }
+    var hpR = (cr/N)/aP, hpI = (ci/N)/aP;
+
+    var er = hpR, ei = hpI;
+    nmseIter[0] += (er-hr)*(er-hr) + (ei-hi)*(ei-hi);
+    if(TRACE && t < traceTrials) traceRound(0, t, er, ei);
+
+    /* --- Iteration: decision-directed estimation + LMMSE combining ---
+       Each iteration slices with the "current estimate", but the estimate itself is formed from only two direct quantities:
+       the fixed pure-pilot estimate, and this round's decision-directed estimate ĥ_da = Σ y·conj(t̂) / Σ|t̂|².
+       Neither depends on the previous round's estimation error, so there is no error feedback loop,
+       and it does not diverge at small N or small α. The weights are derived automatically from the measured residuals. */
+    for(var it=0; it<K; it++){
+      var den = er*er + ei*ei;
+      if(den < 1e-12) den = 1e-12;
+      /* 1) Remove the pilot, equalize, slice */
+      for(k=0;k<N;k++){
+        var rr = yr[k] - aP*(er*sRe[k] - ei*sIm[k]);
+        var ri = yi[k] - aP*(er*sIm[k] + ei*sRe[k]);
+        var zr = (rr*er + ri*ei)/den;
+        var zi = (ri*er - rr*ei)/den;
+        dRe[k] = levels[sliceAxis(zr, levels)];
+        dIm[k] = levels[sliceAxis(zi, levels)];
+      }
+      /* 2) Reconstruct the whole transmitted sequence t̂ = √(1−α)x̂ + √α·s */
+      for(k=0;k<N;k++){
+        tRe[k] = aD*dRe[k] + aP*sRe[k];
+        tIm[k] = aD*dIm[k] + aP*sIm[k];
+      }
+      /* 3) Data-directed estimation: treat the sliced data as a pilot too.
+            Split the REs in half into groups A/B, fit each and average: the accuracy is still that of the full length N,
+            but the group that "did not take part in the fit" can then be used below to measure the residual. */
+      var h2 = N >> 1;
+      var SttA=0, SyRA=0, SyIA=0, SttB=0, SyRB=0, SyIB=0;
+      for(k=0;k<h2;k++){
+        var a1 = tRe[k], a2 = tIm[k];
+        SttA += a1*a1 + a2*a2; SyRA += yr[k]*a1 + yi[k]*a2; SyIA += yi[k]*a1 - yr[k]*a2;
+      }
+      for(k=h2;k<N;k++){
+        var b1 = tRe[k], b2 = tIm[k];
+        SttB += b1*b1 + b2*b2; SyRB += yr[k]*b1 + yi[k]*b2; SyIB += yi[k]*b1 - yr[k]*b2;
+      }
+      if(SttA < 1e-9) SttA = 1e-9;
+      if(SttB < 1e-9) SttB = 1e-9;
+      var Stt = SttA + SttB;
+      var hAR = SyRA/SttA, hAI = SyIA/SttA;
+      var hBR = SyRB/SttB, hBI = SyIB/SttB;
+      var daR = 0.5*(hAR + hBR), daI = 0.5*(hAI + hBI);
+      /* 4) Cross-validation residual → error variance of the two estimates → LMMSE weight.
+            The residual must be measured on the half that "did not take part in the fit": if you both fit and measure the residual on the same data,
+            least squares absorbs the noise into ĥ and the residual is always severely underestimated (measured as much as two orders of magnitude),
+            so the weight stays pinned on the data-directed estimate—it cannot come down even when the decisions are wrong.
+            With A fitting and B measuring the residual, the residual is unbiased:
+            many wrong decisions → large residual → large sigDa2 → ĥ_da automatically down-weighted, falling back to the pilot estimate. */
+      var cv = 0;
+      for(k=h2;k<N;k++){
+        var c1 = tRe[k], c2 = tIm[k];
+        var dr = yr[k] - (hAR*c1 - hAI*c2);
+        var di = yi[k] - (hAR*c2 + hAI*c1);
+        cv += dr*dr + di*di;
+      }
+      cv /= (N - h2);
+      var sigDa2 = cv/Stt;
+      var sigP2  = ((er*er + ei*ei)*(1-alpha) + cv)/(alpha*N);
+      var mu = sigP2/(sigP2 + sigDa2);
+      if(mu > 1) mu = 1; else if(mu < 0) mu = 0;
+      er = (1-mu)*hpR + mu*daR;
+      ei = (1-mu)*hpI + mu*daI;
+      nmseIter[it+1] += (er-hr)*(er-hr) + (ei-hi)*(ei-hi);
+      if(TRACE && t < traceTrials) traceRound(it+1, t, er, ei);
+    }
+    nmseFinal += (er-hr)*(er-hr) + (ei-hi)*(ei-hi);
+
+    /* Final decision and statistics */
+    var den2 = er*er + ei*ei;
+    if(den2 < 1e-9) den2 = 1e-9;
+    for(k=0;k<N;k++){
+      var qr = yr[k] - aP*(er*sRe[k] - ei*sIm[k]);
+      var qi = yi[k] - aP*(er*sIm[k] + ei*sRe[k]);
+      var zr2 = (qr*er + qi*ei)/den2;
+      var zi2 = (qi*er - qr*ei)/den2;
+      /* After equalization the constellation lands on √(1−α)·x; the receiver knows α, so remove this scale before computing statistics;
+         otherwise the deliberate power backoff would be recorded as interference in the SINR. The decisions are unaffected. */
+      var wr = zr2/aD, wi = zi2/aD;
+      sinrErr += (wr-xr[k])*(wr-xr[k]) + (wi-xi[k])*(wi-xi[k]);
+      sinrCnt++;
+
+      var bi = sliceAxis(zr2, levels), bq = sliceAxis(zi2, levels);
+      var pb = GB[ii[k]], qb = GB[iq[k]], gbi = GB[bi], gbq = GB[bq];
+      for(var m=0;m<bitsPerAxis;m++){
+        if(pb[m]!==gbi[m]) bitErr++;
+        if(qb[m]!==gbq[m]) bitErr++;
+      }
+      bitTot += bitsPerSym;
+      /* Store the scatter points after removing the scale too, so the cloud lands on the ideal constellation points */
+      if(scatRe.length < scatCap){ scatRe.push(wr); scatIm.push(wi); }
+    }
+  }
+
+  if(TRACE && traceTrials > 0){
+    for(var i4=0;i4<=K;i4++){ trEstRe[i4] /= traceTrials; trEstIm[i4] /= traceTrials; }
+  }
+  var nmseDb = [];
+  for(var i2=0;i2<=K;i2++){
+    nmseDb.push(10*Math.log10(Math.max(nmseIter[i2]/trials, 1e-9)));
+  }
+  var sinrLin = 1 / Math.max(sinrErr/sinrCnt, 1e-9);
+  var ber = bitTot ? bitErr/bitTot : 0;
+  var out = {
+    nmseDb: nmseDb,
+    nmse: nmseFinal/trials,
+    sinrLin: sinrLin,
+    sinrDb: 10*Math.log10(sinrLin),
+    ber: ber,
+    goodput: (1-ber)*bitsPerSym,
+    scatRe: scatRe, scatIm: scatIm
+  };
+  if(TRACE){
+    out.trace = {
+      K:K, N:N, alpha:alpha, stride:traceStride, trials:traceTrials,
+      estRe:trEstRe, estIm:trEstIm, allRe:trAllRe, allIm:trAllIm, scat:trScat
+    };
+  }
+  return out;
+}
+
+/* TDM reference: a fraction rho of the REs carry dedicated pilots, the rest carry data */
+function simTdm(p){
+  var N = p.N, M = p.M, trials = p.trials, rho = p.rho;
+  var gamma = Math.pow(10, p.gammaDb/10);
+  var nsd = Math.sqrt(1/(2*gamma));
+  var C = CONST[M], levels = C.levels, L = levels.length, bitsPerSym = C.bits;
+  var bitsPerAxis = bitsPerSym >> 1;
+  var GB = grayBitsVec(L);
+  var Np = Math.max(1, Math.round(rho*N));
+  var Nd = Math.max(1, N - Np);
+  var pilot = makePilot(Np, 20240701);
+  var sRe = pilot.re, sIm = pilot.im;
+
+  var rng = makeRng((p.seed>>>0 || 7) + 991);
+  var xr = new Float64Array(Nd), xi = new Float64Array(Nd);
+  var ii = new Int32Array(Nd), iq = new Int32Array(Nd);
+
+  var nmseSum = 0, sinrErr = 0, sinrCnt = 0, bitErr = 0, bitTot = 0;
+  /* Same optional trace as simSip, so the overview's TDM act can show a cloud that came from
+     the real Monte Carlo rather than a hand-rolled stand-in. No rng() call is added. */
+  var TRACE = !!p.trace, scatRe = [], scatIm = [], scatCap = 2200;
+
+  for(var t=0;t<trials;t++){
+    var hr = 1, hi = 0;              /* same channel model as the SIP side */
+    var cr=0, ci=0;
+    for(var k=0;k<Np;k++){
+      var nr = gauss(rng)*nsd, ni = gauss(rng)*nsd;
+      var yr = hr*sRe[k] - hi*sIm[k] + nr;
+      var yi = hr*sIm[k] + hi*sRe[k] + ni;
+      cr += yr*sRe[k] + yi*sIm[k];
+      ci += yi*sRe[k] - yr*sIm[k];
+    }
+    var er = cr/Np, ei = ci/Np;
+    nmseSum += (er-hr)*(er-hr) + (ei-hi)*(ei-hi);
+
+    var den = er*er + ei*ei; if(den < 1e-9) den = 1e-9;
+    for(k=0;k<Nd;k++){
+      ii[k] = (rng()*L)|0; iq[k] = (rng()*L)|0;
+      xr[k] = levels[ii[k]]; xi[k] = levels[iq[k]];
+      var nr2 = gauss(rng)*nsd, ni2 = gauss(rng)*nsd;
+      var y2r = hr*xr[k] - hi*xi[k] + nr2;
+      var y2i = hr*xi[k] + hi*xr[k] + ni2;
+      var wr = (y2r*er + y2i*ei)/den;
+      var wi = (y2i*er - y2r*ei)/den;
+      if(TRACE && scatRe.length < scatCap){ scatRe.push(wr); scatIm.push(wi); }
+      sinrErr += (wr-xr[k])*(wr-xr[k]) + (wi-xi[k])*(wi-xi[k]);
+      sinrCnt++;
+      var bi = sliceAxis(wr, levels), bq = sliceAxis(wi, levels);
+      var pb = GB[ii[k]], qb = GB[iq[k]], gbi = GB[bi], gbq = GB[bq];
+      for(var m2=0;m2<bitsPerAxis;m2++){
+        if(pb[m2]!==gbi[m2]) bitErr++;
+        if(qb[m2]!==gbq[m2]) bitErr++;
+      }
+      bitTot += bitsPerSym;
+    }
+  }
+  var ber = bitTot ? bitErr/bitTot : 0;
+  var out = {
+    nmse: nmseSum/trials,
+    nmseDb: 10*Math.log10(Math.max(nmseSum/trials, 1e-9)),
+    sinrDb: 10*Math.log10(1/Math.max(sinrErr/sinrCnt, 1e-9)),
+    ber: ber,
+    goodput: ((N - Math.max(1,Math.round(rho*N)))/N) * (1-ber) * bitsPerSym,
+    Np: Math.max(1, Math.round(rho*N))
+  };
+  if(TRACE){ out.scatRe = scatRe; out.scatIm = scatIm; }
+  return out;
+}
+
+/* =========================================================
+   Hero overview — one resource grid, four acts, one loop
+
+   Replaces the static DOM grid (168 divs repainted only when a toggle was clicked) and its
+   TDM/SIP buttons. The old grid could show two frozen end states but not the transformation
+   between them, so the mechanism had to be taken on faith. This runs the whole argument as one
+   continuous animation: dedicated pilot → superimposed → separated round by round → what it buys.
+
+   Motion is integrated from real elapsed time (frameDt), not counted in frames, which is what
+   fixes the frame-by-frame judder on high-refresh displays.
+   ========================================================= */
+/* --- grid geometry (authored in the canvas's fixed 1040×560 logical box, so nothing here
+       ever needs rescaling when the element is resized by CSS) --- */
+var OV_COLS = 14, OV_ROWS = 12;
+var OV_TDM_COLS = [2, 11];                                  /* front-loaded + additional DMRS symbol */
+var OV_GX = 34, OV_GY = 52, OV_CW = 36, OV_CH = 36, OV_GP = 4;
+var OV_GW = OV_COLS*OV_CW + (OV_COLS-1)*OV_GP;              /* 556 */
+var OV_GH = OV_ROWS*OV_CH + (OV_ROWS-1)*OV_GP;              /* 476 */
+var OV_PX = 622, OV_PY = 52, OV_PW = 384;                   /* right-hand panel; its height is set by its content */
+var OV_RAIL_W = OV_PX + OV_PW - OV_GX;                      /* progress rail spans grid + panel */
+
+var OV_ACTS = [
+  { id:"tdm",  dur:3.2 },
+  { id:"sup",  dur:4.2 },
+  { id:"peel", dur:6.0 },
+  { id:"pay",  dur:3.2 }
+];
+var OV_T0 = [], OV_TOTAL = 0;
+(function(){
+  for(var i=0;i<OV_ACTS.length;i++){ OV_T0.push(OV_TOTAL); OV_TOTAL += OV_ACTS[i].dur; }
+})();
+function ovActAt(t){
+  for(var i=OV_ACTS.length-1;i>=0;i--) if(t >= OV_T0[i]) return i;
+  return 0;
+}
+
+/* Written by the current act and read by drawStem, so the section-01 stem plot shows the same
+   scheme the hero is showing. This used to read #btnSip's aria-pressed; that button is gone. */
+var schemeSip = true;
+
+/* --- colour helpers: tokens() hands back hex strings, and the grid needs to interpolate --- */
+function ovRGB(h){
+  var s = String(h || "").trim();
+  if(s.charAt(0) === "#"){
+    if(s.length === 4) return [parseInt(s.charAt(1)+s.charAt(1),16), parseInt(s.charAt(2)+s.charAt(2),16), parseInt(s.charAt(3)+s.charAt(3),16)];
+    return [parseInt(s.substr(1,2),16), parseInt(s.substr(3,2),16), parseInt(s.substr(5,2),16)];
+  }
+  var m = s.match(/\d+(\.\d+)?/g);
+  return (m && m.length >= 3) ? [+m[0], +m[1], +m[2]] : [128,128,128];
+}
+function ovRGBA(c, a){ return "rgba(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + "," + a + ")"; }
+function ovMix(a, b, u){ return [a[0]+(b[0]-a[0])*u, a[1]+(b[1]-a[1])*u, a[2]+(b[2]-a[2])*u]; }
+
+function ovCellX(c){ return OV_GX + c*(OV_CW + OV_GP); }
+function ovCellY(r){ return OV_GY + r*(OV_CH + OV_GP); }
+function ovIsTdm(r, c){ return (c === OV_TDM_COLS[0] || c === OV_TDM_COLS[1]) && (r % 2 === 0); }
+
+/* Normalised distance from each RE to the nearest dedicated pilot RE. Drives the stagger in
+   act 2: the pilot visibly diffuses outward from the 12 REs that used to hold it, instead of
+   all 168 cells switching at once. */
+var OV_DIST = [], OV_DMAX = 0;
+(function(){
+  var r, c, i, pr, best, d;
+  for(r=0;r<OV_ROWS;r++){
+    OV_DIST.push([]);
+    for(c=0;c<OV_COLS;c++){
+      best = 1e9;
+      for(i=0;i<OV_TDM_COLS.length;i++){
+        for(pr=0; pr<OV_ROWS; pr+=2){
+          d = (r-pr)*(r-pr) + 0.6*(c-OV_TDM_COLS[i])*(c-OV_TDM_COLS[i]);
+          if(d < best) best = d;
+        }
+      }
+      best = Math.sqrt(best);
+      OV_DIST[r].push(best);
+      if(best > OV_DMAX) OV_DMAX = best;
+    }
+  }
+  for(r=0;r<OV_ROWS;r++) for(c=0;c<OV_COLS;c++) OV_DIST[r][c] /= OV_DMAX;
+})();
+
+/* --- the animation's data: one Monte Carlo run, at fixed representative parameters ---
+   Deliberately NOT wired to the bench sliders. The hero has to explain the principle every
+   time it plays; if it followed the live parameters it would refuse to converge the moment
+   someone parked the bench on 64QAM at N=168. That failure is worth seeing in the bench,
+   where it is labelled and explained — it is only confusing as the page's opening statement.
+
+   iters is 2, not the bench's default 3, because the separation genuinely converges in one
+   data-aided round at this operating point: rounds 1 and 2 come out identical to 0.1 dB
+   (−42.8 dB, against a −42.3 dB all-pilot floor). Showing the plateau is the point — §04 shows
+   the cases where a third round would have to carry real work. */
+var OV_AN = null;
+function ovData(){
+  if(OV_AN) return OV_AN;
+  var r = simSip({ N:168, M:4, iters:2, alpha:0.10, gammaDb:20, seed:20240701,
+                   trials:24, trace:true, traceTrials:24, traceStride:6 });
+  OV_AN = { nmseDb:r.nmseDb, rounds:r.trace.scat.length, cloud:r.trace.scat, trials:r.trace.trials };
+  return OV_AN;
+}
+
+/* Data+pilot is drawn as a stripe pattern, matching the legend swatch. Rebuilt whenever the
+   theme tokens change, since the stripes are baked from the current theme's colours. */
+var ovPatCache = null, ovPatKey = "";
+function ovPattern(ctx, T){
+  var key = T.data + "|" + T.pilot;
+  if(ovPatCache && ovPatKey === key) return ovPatCache;
+  var cv = document.createElement("canvas");
+  cv.width = 8; cv.height = 8;
+  var c2 = cv.getContext("2d");
+  c2.fillStyle = T.data; c2.fillRect(0,0,8,8);
+  c2.strokeStyle = T.pilot; c2.lineWidth = 3;
+  for(var i=-8;i<16;i+=6){
+    c2.beginPath(); c2.moveTo(i, 8); c2.lineTo(i+8, 0); c2.stroke();
+  }
+  ovPatCache = ctx.createPattern(cv, "repeat");
+  ovPatKey = key;
+  return ovPatCache;
+}
+
+/* ---------------- act panels (right third of the canvas) ---------------- */
+
+function ovPaneTdm(ctx, T){
+  var x = OV_PX, w = OV_PW;
+  ctx.font = "12px " + T.mono; ctx.textAlign = "left";
+  ctx.fillStyle = T.muted;
+  ctx.fillText("DEDICATED PILOT · TDM DMRS", x, OV_PY + 16);
+
+  var bh = 30, by = OV_PY + 62, nD = 156, nP = 12, tot = 168;
+  ctx.fillStyle = T.data;  ctx.fillRect(x, by, w*(nD/tot), bh);
+  ctx.fillStyle = T.pilot; ctx.fillRect(x + w*(nD/tot), by, w*(nP/tot), bh);
+  ctx.strokeStyle = T.line; ctx.lineWidth = 1;
+  ctx.strokeRect(x+0.5, by+0.5, w-1, bh-1);
+
+  ctx.font = "11px " + T.mono; ctx.fillStyle = T.faint;
+  ctx.fillText("156 RE carry data", x, by + bh + 18);
+  ctx.textAlign = "right";
+  ctx.fillText("12 RE carry pilot", x + w, by + bh + 18);
+
+  ctx.textAlign = "left";
+  ctx.font = "600 34px " + T.mono; ctx.fillStyle = T.fg;
+  ctx.fillText("12 / 168", x, OV_PY + 208);
+  ctx.font = "12px " + T.mono; ctx.fillStyle = T.muted;
+  ctx.fillText("resource elements spent on pilot", x, OV_PY + 232);
+
+  ctx.font = "12px " + T.mono; ctx.fillStyle = T.pilot;
+  ctx.fillText("7.14% of the grid carries no data at all.", x, OV_PY + 286);
+  ctx.fillStyle = T.muted;
+  ctx.fillText("That is the cost SIP sets out to remove.", x, OV_PY + 308);
+}
+
+function ovPaneVec(ctx, T, zu){
+  var x = OV_PX, w = OV_PW;
+  ctx.font = "12px " + T.mono; ctx.textAlign = "left"; ctx.fillStyle = T.muted;
+  ctx.fillText("ONE RE, MAGNIFIED", x, OV_PY + 16);
+
+  var cx = x + w/2, cy = OV_PY + 200, R = 104;
+  ctx.strokeStyle = T.line; ctx.lineWidth = 1;
+  for(var g=-2;g<=2;g++){
+    var p = g/2;
+    ctx.beginPath(); ctx.moveTo(cx-R, cy+p*R); ctx.lineTo(cx+R, cy+p*R); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx+p*R, cy-R); ctx.lineTo(cx+p*R, cy+R); ctx.stroke();
+  }
+  ctx.strokeStyle = T.faint; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(cx-R*1.14, cy); ctx.lineTo(cx+R*1.14, cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, cy-R*1.14); ctx.lineTo(cx, cy+R*1.14); ctx.stroke();
+
+  /* One representative QPSK data symbol and one pilot symbol, so the picture is concrete. */
+  var aD = Math.sqrt(0.9), aP = Math.sqrt(0.1), k = R*0.8;
+  var dx = aD*SQ2*k, dy = -aD*SQ2*k;         /* √(1−α)·x */
+  var px = aP*SQ2*k, py = aP*SQ2*k;          /* √α·s      */
+  var e1 = easeInOut(band(zu, 0,    0.45));
+  var e2 = easeInOut(band(zu, 0.42, 0.78));
+  var e3 = easeInOut(band(zu, 0.72, 1.0));
+
+  arrow(ctx, cx, cy, cx+dx*e1, cy+dy*e1, T.data, 2.6);
+  if(e2 > 0) arrow(ctx, cx+dx, cy+dy, cx+dx+px*e2, cy+dy+py*e2, T.pilot, 2.6);
+  if(e3 > 0){
+    arrow(ctx, cx, cy, cx+(dx+px)*e3, cy+(dy+py)*e3, T.comp, 3.4);
+    ctx.beginPath(); ctx.arc(cx+dx+px, cy+dy+py, 5, 0, Math.PI*2);
+    ctx.fillStyle = T.comp; ctx.fill();
+  }
+
+  ctx.font = "11.5px " + T.mono; ctx.textAlign = "left";
+  ctx.fillStyle = T.data;  ctx.fillText("√(1−α)·x   the data symbol", x, OV_PY + 396);
+  ctx.fillStyle = T.pilot; ctx.fillText("√α·s       the pilot symbol", x, OV_PY + 418);
+  ctx.fillStyle = T.comp;  ctx.fillText("t          what is actually sent", x, OV_PY + 440);
+}
+
+function ovPanePeel(ctx, T, sub){
+  var A = ovData();
+  var x = OV_PX, w = OV_PW;
+  ctx.font = "12px " + T.mono; ctx.textAlign = "left"; ctx.fillStyle = T.muted;
+  ctx.fillText("RECEIVER · SEPARATION", x, OV_PY + 16);
+
+  var per = OV_ACTS[2].dur / A.rounds;
+  var ri = Math.min(A.rounds - 1, Math.floor(sub / per));
+  var pu = easeInOut(band((sub - ri*per)/per, 0, 0.55));
+  var P0 = A.cloud[Math.max(0, ri-1)], P1 = A.cloud[ri];
+  var n = Math.min(P0.re.length, P1.re.length);
+
+  var cx = x + w/2, cy = OV_PY + 142, sc = 76;
+  ctx.strokeStyle = T.faint; ctx.lineWidth = 1;
+  for(var a=0;a<2;a++) for(var b=0;b<2;b++){
+    ctx.beginPath();
+    ctx.arc(cx + (a?1:-1)*SQ2*sc, cy - (b?1:-1)*SQ2*sc, 4.5, 0, Math.PI*2);
+    ctx.stroke();
+  }
+  /* Points interpolate one-to-one between consecutive rounds: both rounds were recorded over
+     the same (trial, RE) sequence, so point i of round r is the same observation as point i of
+     round r−1 and the cloud contracts instead of teleporting. */
+  ctx.fillStyle = T.data;
+  ctx.globalAlpha = 0.38;
+  for(var i=0;i<n;i++){
+    ctx.beginPath();
+    ctx.arc(cx + lerp(P0.re[i], P1.re[i], pu)*sc, cy - lerp(P0.im[i], P1.im[i], pu)*sc, 1.7, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.font = "600 15px " + T.mono; ctx.fillStyle = T.comp;
+  ctx.fillText("round " + ri + " of " + (A.rounds-1), x, OV_PY + 250);
+  ctx.font = "11.5px " + T.mono; ctx.fillStyle = T.faint;
+  ctx.fillText(A.trials + " trials · " + n + " equalized REs per round", x, OV_PY + 270);
+
+  /* NMSE per round — taller bar = lower error. The drop from round 0 to round 1 is the whole
+     point: pilot-only correlation is 20 dB worse than one data-aided round. */
+  var v = A.nmseDb, lo = v[0], hi = v[v.length-1];
+  for(i=1;i<v.length;i++){ if(v[i] < lo) lo = v[i]; if(v[i] > hi) hi = v[i]; }
+  var by = OV_PY + 306, bh = 92, slot = w/v.length;
+  ctx.font = "11px " + T.mono; ctx.fillStyle = T.muted;
+  ctx.fillText("channel NMSE per round (dB) — taller is better", x, by - 10);
+  for(i=0;i<v.length;i++){
+    var hgt = 6 + (bh-22) * (hi - v[i]) / Math.max(hi - lo, 1e-6);
+    var bxx = x + i*slot + slot*0.24, bww = slot*0.52;
+    ctx.fillStyle = (i === ri) ? T.data : ovRGBA(ovRGB(T.data), 0.30);
+    ctx.fillRect(bxx, by + (bh-20) - hgt, bww, hgt);
+    ctx.fillStyle = (i === ri) ? T.fg : T.faint;
+    ctx.textAlign = "center";
+    ctx.fillText(v[i].toFixed(1), bxx + bww/2, by + bh + 4);
+  }
+  ctx.textAlign = "left";
+}
+
+function ovPanePay(ctx, T, u){
+  var x = OV_PX, w = OV_PW;
+  ctx.font = "12px " + T.mono; ctx.textAlign = "left"; ctx.fillStyle = T.muted;
+  ctx.fillText("NET DATA THROUGHPUT", x, OV_PY + 16);
+
+  var g = smooth(band(u, 0.05, 0.55));
+  var rows = [ {label:"TDM DMRS", frac:156/168, col:T.pilot},
+               {label:"SIP",       frac:1,       col:T.data} ];
+  var bh = 34, by = OV_PY + 92;
+  for(var i=0;i<rows.length;i++){
+    var rr = rows[i], y = by + i*54;
+    ctx.font = "12px " + T.mono; ctx.textAlign = "left"; ctx.fillStyle = T.muted;
+    ctx.fillText(rr.label, x, y - 8);
+    ctx.textAlign = "right"; ctx.fillStyle = T.fg;
+    ctx.fillText(Math.round(rr.frac*168) + " / 168 RE", x + w, y - 8);
+    ctx.fillStyle = T.line; ctx.fillRect(x, y, w, bh);
+    ctx.fillStyle = rr.col; ctx.fillRect(x, y, w*rr.frac*g, bh);
+  }
+  ctx.textAlign = "left";
+
+  ctx.font = "600 32px " + T.mono; ctx.fillStyle = T.good;
+  ctx.fillText("+7.7%", x, OV_PY + 274);
+  ctx.font = "12px " + T.mono; ctx.fillStyle = T.muted;
+  ctx.fillText("net throughput, same power and bandwidth", x, OV_PY + 298);
+
+  ctx.fillStyle = T.pilot;
+  ctx.fillText("Conditional, though — the iteration has to", x, OV_PY + 350);
+  ctx.fillText("bootstrap: ≈10 dB for QPSK, ≈15 dB for", x, OV_PY + 372);
+  ctx.fillText("16QAM, ≈18 dB for 64QAM effective SINR.", x, OV_PY + 394);
+  ctx.fillStyle = T.faint;
+  ctx.fillText("Below that the first-round decisions are", x, OV_PY + 424);
+  ctx.fillText("mostly wrong and SIP loses to TDM DMRS.", x, OV_PY + 444);
+}
+
+/* ---------------- the drawing ---------------- */
+
+function ovCaption(t){
+  var act = ovActAt(t);
+  if(act === 0) return "1 · Dedicated pilot — TDM DMRS spends 12 of 168 REs on pilot. Those REs carry no data.";
+  if(act === 1) return "2 · Superimpose — t = √(1−α)·x + √α·s on every RE, so no RE is spent on pilot.";
+  if(act === 3) return "4 · Payoff — pilot overhead 7.14% → 0 and +7.7% net throughput, if the iteration bootstraps.";
+  var A = ovData();
+  var ri = Math.min(A.rounds - 1, Math.floor((t - OV_T0[2]) / (OV_ACTS[2].dur / A.rounds)));
+  return "3 · Peel back — round " + ri + " of " + (A.rounds-1) + " · channel NMSE " +
+         A.nmseDb[ri].toFixed(1) + " dB, from " + A.nmseDb[0].toFixed(1) + " dB pilot-only.";
+}
+
+var ovCaptionLast = "";
+function ovDraw(t){
+  var cv = document.getElementById("cvOv");
+  if(!cv) return;
+  var ctx = fit(cv);
+  var T = tokens();
+  var W = cv._w, H = cv._h;
+  ctx.clearRect(0,0,W,H);
+
+  var act = ovActAt(t);
+  var u = (t - OV_T0[act]) / OV_ACTS[act].dur;
+  if(!(u >= 0)) u = 0;
+  if(u > 1) u = 1;
+
+  var cData = ovRGB(T.data), cPilot = ovRGB(T.pilot), cLine = ovRGB(T.line);
+
+  /* --- progress rail --- */
+  ctx.fillStyle = ovRGBA(cLine, 0.9);
+  ctx.fillRect(OV_GX, 22, OV_RAIL_W, 3);
+  ctx.fillStyle = T.data;
+  ctx.fillRect(OV_GX, 22, OV_RAIL_W * Math.min(1, t/OV_TOTAL), 3);
+  for(var i=1;i<OV_ACTS.length;i++){
+    ctx.fillStyle = T.surface;
+    ctx.fillRect(OV_GX + OV_RAIL_W*(OV_T0[i]/OV_TOTAL) - 1, 20, 2, 7);
+  }
+
+  /* --- how the grid is coloured in this act --- */
+  var dim = 1, fade = 1;
+  if(act === 2){
+    dim = lerp(1, 0.52, smooth(band(u, 0, 0.14)));
+  } else if(act === 3){
+    dim  = lerp(0.52, 1, smooth(band(u, 0, 0.18)));
+    fade = 1 - smooth(band(u, 0.86, 1));      /* fades to nothing, so the loop restart is not a cut */
+  }
+
+  var peelSub = (act === 2) ? (t - OV_T0[2]) : 0;
+  var peelPer = OV_ACTS[2].dur / ovData().rounds;
+  var pat = ovPattern(ctx, T);
+  var sup = band(u, 0, 0.62);                  /* act 2 only: the pilot diffusing across the grid */
+
+  for(var r=0;r<OV_ROWS;r++){
+    for(var c=0;c<OV_COLS;c++){
+      var isP = ovIsTdm(r,c);
+      var alpha = 1, col = cData, stripe = 0, flash = 0, ring = 0;
+
+      if(act === 0){
+        var d0 = (r + c) / (OV_ROWS + OV_COLS - 2);
+        var a0 = smooth(band(u, d0*0.5, d0*0.5 + 0.5));
+        alpha = a0;
+        col = ovMix(cLine, isP ? cPilot : cData, a0);
+        if(isP) ring = band(u, 0.68, 0.80) * (1 - band(u, 0.88, 1.0));
+      } else if(act === 1){
+        var loc = smooth(band(sup, OV_DIST[r][c]*0.55, OV_DIST[r][c]*0.55 + 0.45));
+        col = ovMix(isP ? cPilot : cData, cData, loc);
+        stripe = loc;
+        flash = 4*loc*(1-loc)*0.8;             /* the wave front, visible as it passes through */
+      } else {
+        col = cData;
+        stripe = 1;
+      }
+
+      var px = ovCellX(c), py = ovCellY(r);
+      var ga = alpha * dim * fade;
+      if(ga <= 0.002) continue;
+
+      ctx.globalAlpha = ga;
+      ctx.fillStyle = ovRGBA(col, 1);
+      ctx.fillRect(px, py, OV_CW, OV_CH);
+
+      if(stripe > 0.01){
+        ctx.globalAlpha = ga * stripe;
+        ctx.fillStyle = pat;
+        ctx.fillRect(px, py, OV_CW, OV_CH);
+      }
+      if(flash > 0.01){
+        ctx.globalAlpha = ga * flash * 0.5;
+        ctx.fillStyle = T.pilot;
+        ctx.fillRect(px, py, OV_CW, OV_CH);
+      }
+      if(ring > 0.01){
+        ctx.globalAlpha = ga * ring;
+        ctx.strokeStyle = T.pilot; ctx.lineWidth = 2;
+        ctx.strokeRect(px+1.5, py+1.5, OV_CW-3, OV_CH-3);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /* act 3: a scanner sweeping the grid, one pass per round, so the grid reads as being received */
+  if(act === 2){
+    var sxp = OV_GX + OV_GW * ((peelSub - Math.floor(peelSub/peelPer)*peelPer) / peelPer);
+    ctx.globalAlpha = 0.55 * dim;
+    ctx.strokeStyle = T.comp; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(sxp, OV_GY - 5); ctx.lineTo(sxp, OV_GY + OV_GH + 5); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  /* act 4: every RE marked as carrying data, wiped in diagonally */
+  if(act === 3){
+    var wipe = smooth(band(u, 0.05, 0.7));
+    ctx.globalAlpha = 0.85 * fade;
+    ctx.strokeStyle = T.good; ctx.lineWidth = 1.4;
+    for(r=0;r<OV_ROWS;r++){
+      for(c=0;c<OV_COLS;c++){
+        if((r + c)/(OV_ROWS + OV_COLS - 2) > wipe) continue;
+        ctx.strokeRect(ovCellX(c)+1.5, ovCellY(r)+1.5, OV_CW-3, OV_CH-3);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.font = "11px " + T.mono; ctx.fillStyle = T.faint; ctx.textAlign = "left";
+  ctx.fillText("14 OFDM symbols →", OV_GX, OV_GY + OV_GH + 20);
+  ctx.textAlign = "right";
+  ctx.fillText("12 subcarriers (1 PRB)", OV_GX + OV_GW, OV_GY + OV_GH + 20);
+  ctx.textAlign = "left";
+
+  /* --- right panel --- */
+  var paneA = smooth(band(u, 0, 0.10)) * fade;
+  if(paneA > 0.002){
+    ctx.globalAlpha = paneA;
+    if(act === 0)      ovPaneTdm(ctx, T);
+    else if(act === 1) ovPaneVec(ctx, T, band(u, 0.62, 1));
+    else if(act === 2) ovPanePeel(ctx, T, peelSub);
+    else               ovPanePay(ctx, T, u);
+    ctx.globalAlpha = 1;
+  }
+
+  var cap = ovCaption(t);
+  if(cap !== ovCaptionLast){
+    ovCaptionLast = cap;
+    var el = document.getElementById("capOv");
+    if(el) el.textContent = cap;
+  }
+}
+
+/* ---------------- playback ---------------- */
+
+var ovState = { t:0, act:0, playing:!RM, last:0 };
+var ovRaf = null;
+var ovChapBtns = Array.prototype.slice.call(document.querySelectorAll(".chap[data-act]"));
+var ovPlayBtn = document.getElementById("btnOvPlay");
+
+function ovSyncUI(){
+  for(var i=0;i<ovChapBtns.length;i++){
+    ovChapBtns[i].setAttribute("aria-pressed", String(i === ovState.act));
+  }
+  if(ovPlayBtn) ovPlayBtn.textContent = ovState.playing ? "Pause" : "Play";
+}
+function ovGoTo(i, resume){
+  ovState.t = OV_T0[i];
+  ovState.act = i;
+  ovState.last = 0;                 /* the next frame must not integrate time across the jump */
+  schemeSip = (ovActAt(ovState.t) !== 0);
+  if(resume) ovState.playing = true;
+  ovSyncUI();
+  if(typeof drawStem === "function") drawStem();   /* keep §01's stem lanes in step with the hero */
+  ovDraw(ovState.t);
+}
+ovChapBtns.forEach(function(b, i){
+  b.addEventListener("click", function(){ ovGoTo(i, true); });
+});
+if(ovPlayBtn){
+  ovPlayBtn.addEventListener("click", function(){
+    ovState.playing = !ovState.playing;
+    ovState.last = 0;
+    ovSyncUI();
+    if(ovState.playing && !ovRaf && !RM) ovLoop();
+  });
+}
+
+function ovLoop(now){
+  var dt = frameDt(now, ovState);
+  if(!RM && ovState.playing){
+    ovState.t += dt;
+    if(ovState.t >= OV_TOTAL) ovState.t -= OV_TOTAL;
+    var a = ovActAt(ovState.t);
+    if(a !== ovState.act){
+      ovState.act = a;
+      schemeSip = (a !== 0);
+      ovSyncUI();
+      if(typeof drawStem === "function") drawStem();
+    }
+  }
+  ovDraw(ovState.t);
+  if(RM){ ovRaf = null; return; }
+  ovRaf = requestAnimationFrame(ovLoop);
+}
+
+/* With reduced motion the loop never advances: park on the converged round of the separation
+   act, which is the frame that carries the most information standing still. */
+if(RM){ ovState.t = OV_T0[2] + OV_ACTS[2].dur*0.98; ovState.act = 2; ovState.playing = false; }
+schemeSip = (ovState.act !== 0);   /* the stem plot is drawn at startup, after this module runs */
+ovSyncUI();
+
+/* =========================================================
+   01 Complex-plane vector superposition
+   ========================================================= */
+var vecState = { k:0, t:0, alpha:0.10, last:0 };
+function drawVec(){
+  var cv = document.getElementById("cvVec");
+  var ctx = fit(cv);
+  var T = tokens();
+  var W = cv._w, H = cv._h;
+  ctx.clearRect(0,0,W,H);
+
+  var R = Math.min(W,H)*0.34, cx = W/2, cy = H/2;
+  var alpha = vecState.alpha, aD = Math.sqrt(1-alpha), aP = Math.sqrt(alpha);
+  var rng = makeRng(4242 + vecState.k);
+  var levels = CONST[4].levels;
+  var xi = levels[(rng()*2)|0], xq = levels[(rng()*2)|0];
+  var pilot = makePilot(1, 99 + vecState.k*7);
+  var sr = pilot.re[0], si = pilot.im[0];
+
+  /* grid */
+  ctx.strokeStyle = T.line; ctx.lineWidth = 1;
+  for(var g=-3;g<=3;g++){
+    var p = g/3;
+    ctx.beginPath(); ctx.moveTo(cx-R*(1.15), cy+p*R*(1.15)); ctx.lineTo(cx+R*(1.15), cy+p*R*(1.15)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx+p*R*(1.15), cy-R*1.15); ctx.lineTo(cx+p*R*(1.15), cy+R*1.15); ctx.stroke();
+  }
+  ctx.strokeStyle = T.faint; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(cx-R*1.25,cy); ctx.lineTo(cx+R*1.25,cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx,cy-R*1.25); ctx.lineTo(cx,cy+R*1.25); ctx.stroke();
+
+  ctx.font = "12px " + getComputedStyle(document.documentElement).getPropertyValue("--font-mono");
+  ctx.fillStyle = T.faint; ctx.textAlign = "center";
+  ctx.fillText("Re", cx+R*1.25-14, cy-8);
+  ctx.fillText("Im", cx+30, cy-R*1.25+12);
+
+  /* ideal constellation */
+  var allPts = [];
+  for(var a=0;a<2;a++) for(var b=0;b<2;b++) allPts.push([levels[a], levels[b]]);
+  ctx.fillStyle = T.line;
+  allPts.forEach(function(pt){
+    ctx.beginPath();
+    ctx.arc(cx+pt[0]*R, cy-pt[1]*R, 3.5, 0, Math.PI*2);
+    ctx.fill();
+  });
+
+  var dx = aD*xi*R, dy = -aD*xq*R;
+  var px = aP*sr*R, py = -aP*si*R;
+  var tx = dx+px, ty = dy+py;
+
+  var prog = RM ? 1 : Math.min(1, vecState.t);
+  /* data vector */
+  arrow(ctx, cx, cy, cx+dx*prog, cy+dy*prog, T.data, 2.6);
+  /* pilot vector (head-to-tail) */
+  if(prog > 0.35){
+    var pg = (prog-0.35)/0.65;
+    arrow(ctx, cx+dx, cy+dy, cx+dx+px*pg, cy+dy+py*pg, T.pilot, 2.6);
+  }
+  /* composite vector */
+  if(prog > 0.75){
+    var cg = (prog-0.75)/0.25;
+    arrow(ctx, cx, cy, cx+tx*cg, cy+ty*cg, T.comp, 3.4);
+    ctx.beginPath();
+    ctx.arc(cx+tx, cy+ty, 5.5, 0, Math.PI*2);
+    ctx.fillStyle = T.comp; ctx.fill();
+  }
+
+  ctx.textAlign = "left"; ctx.font = "12.5px monospace";
+  ctx.fillStyle = T.data;   ctx.fillText("√(1−α)·x", cx+dx*0.5+8, cy+dy*0.5-8);
+  ctx.fillStyle = T.pilot;  ctx.fillText("√α·s", cx+dx+px*0.5-42, cy+dy+py*0.5-10);
+  ctx.fillStyle = T.comp;   ctx.fillText("t = x′ + s′", cx+tx*0.55+10, cy+ty*0.55+18);
+
+  document.getElementById("capVec").textContent =
+    "symbol " + (vecState.k+1) + " · data point (" + xi.toFixed(2) + ", " + xq.toFixed(2) +
+    ") · pilot point (" + sr.toFixed(2) + ", " + si.toFixed(2) + ")";
+}
+var vecRaf = null;
+function vecLoop(now){
+  if(!RM){
+    var dt = frameDt(now, vecState);
+    vecState.t += dt * 1.32;
+    if(vecState.t >= 1.55){
+      /* The symbol advances only at a cycle boundary. It used to advance inside drawVec, i.e.
+         once per frame, so the data point being drawn changed 60 times a second and the
+         superposition never read as one continuous motion. */
+      vecState.t -= 1.55;
+      vecState.k++;
+    }
+  }
+  drawVec();
+  vecRaf = requestAnimationFrame(vecLoop);
+}
+
+/* =========================================================
+   01 Stem plot
+   ========================================================= */
+function drawStem(){
+  var cv = document.getElementById("cvStem");
+  var ctx = fit(cv);
+  var T = tokens();
+  var W = cv._w, H = cv._h;
+  ctx.clearRect(0,0,W,H);
+  var alpha = vecState.alpha, aD = Math.sqrt(1-alpha), aP = Math.sqrt(alpha);
+  var N = 16, pad = 34, laneH = (H - pad*2)/3;
+  var rng = makeRng(777);
+  var levels = CONST[4].levels;
+  var xs = [], ss = [];
+  for(var k=0;k<N;k++){
+    xs.push(levels[(rng()*2)|0]);
+    var p = makePilot(k+1, 313 + k*11);
+    ss.push(p.re[k]);
+  }
+  var showSip = schemeSip;
+
+  var lanes = [
+    {name:"data x", color:T.data,  f:function(k){ return showSip ? aD*xs[k] : xs[k]; }},
+    {name:"pilot s", color:T.pilot, f:function(k){ return showSip ? aP*ss[k] : 0; }},
+    {name:"transmit t", color:T.comp,  f:function(k){ return showSip ? aD*xs[k]+aP*ss[k] : xs[k]; }}
+  ];
+  var x0 = pad+52, x1 = W-pad, step = (x1-x0)/N;
+  var mid, amp;
+
+  lanes.forEach(function(lane, li){
+    mid = pad + laneH*(li+0.5);
+    amp = laneH*0.40;
+    /* zero line */
+    ctx.strokeStyle = T.line; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x0-6, mid); ctx.lineTo(x1+6, mid); ctx.stroke();
+    /* label */
+    ctx.fillStyle = lane.color;
+    ctx.font = "12.5px monospace"; ctx.textAlign = "left";
+    ctx.fillText(lane.name, pad-4, mid-laneH*0.30);
+    ctx.font = "11px monospace"; ctx.fillStyle = T.faint;
+    ctx.fillText(lane.f===lanes[2].f ? "" : "", pad, mid);
+
+    for(var k=0;k<N;k++){
+      var v = lane.f(k);
+      var cx = x0 + step*(k+0.5);
+      var y = mid - v*amp;
+      ctx.strokeStyle = lane.color; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx, mid); ctx.lineTo(cx, y); ctx.stroke();
+      ctx.fillStyle = lane.color;
+      ctx.beginPath(); ctx.arc(cx, y, 3, 0, Math.PI*2); ctx.fill();
+    }
+  });
+  document.getElementById("capStem").textContent = "α = " + alpha.toFixed(3);
+}
+
+/* =========================================================
+   02 Correlator trajectory
+   ========================================================= */
+var corrState = { m: 1, last:0 };
+var corrCache = null;
+function buildCorr(){
+  var N = 168;
+  var pilot = makePilot(N, 20240701);
+  var sRe = pilot.re, sIm = pilot.im;
+  var rng = makeRng(31);
+  var levels = CONST[4].levels;
+  var alpha = 0.10, aD = Math.sqrt(1-alpha), aP = Math.sqrt(alpha);
+  var gamma = Math.pow(10, 15/10), nsd = Math.sqrt(1/(2*gamma));
+  var hr = gauss(rng)*SQ2, hi = gauss(rng)*SQ2;
+  var pts = [], cr = 0, ci = 0;
+  var dataOnly = [], dcr = 0, dci = 0;
+  for(var k=0;k<N;k++){
+    var xr = levels[(rng()*2)|0], xi = levels[(rng()*2)|0];
+    var tr = aD*xr + aP*sRe[k], ti = aD*xi + aP*sIm[k];
+    var nr = gauss(rng)*nsd, ni = gauss(rng)*nsd;
+    var yr = hr*tr - hi*ti + nr, yi = hr*ti + hi*tr + ni;
+    cr += yr*sRe[k] + yi*sIm[k];
+    ci += yi*sRe[k] - yr*sIm[k];
+    /* data-term contribution (excluding the h√α DC component) */
+    var dr = aD*xr, di = aD*xi;
+    dcr += dr*sRe[k] + di*sIm[k];
+    dci += di*sRe[k] - dr*sIm[k];
+    pts.push([cr/(k+1)/aP, ci/(k+1)/aP]);
+    dataOnly.push([dcr/(k+1), dci/(k+1)]);
+  }
+  corrCache = {pts:pts, dataOnly:dataOnly, h:[hr,hi], N:N, alpha:alpha};
+  return corrCache;
+}
+function drawCorr(){
+  if(!corrCache) buildCorr();
+  var cv = document.getElementById("cvCorr");
+  var ctx = fit(cv);
+  var T = tokens();
+  var W = cv._w, H = cv._h;
+  ctx.clearRect(0,0,W,H);
+  var C = corrCache;
+  var pad = 30;
+  var cx = W*0.30, cy = H*0.5;
+  var span = 1.9;
+  var sc = Math.min(W*0.26, H*0.42)/span;
+
+  /* grid */
+  ctx.strokeStyle = T.line; ctx.lineWidth = 1;
+  for(var g=-3;g<=3;g++){
+    var p = g/3*span;
+    ctx.beginPath(); ctx.moveTo(cx-sc*span, cy+p*sc); ctx.lineTo(cx+sc*span, cy+p*sc); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx+p*sc, cy-sc*span); ctx.lineTo(cx+p*sc, cy+sc*span); ctx.stroke();
+  }
+  ctx.strokeStyle = T.faint; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(cx-sc*span,cy); ctx.lineTo(cx+sc*span,cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx,cy-sc*span); ctx.lineTo(cx,cy+sc*span); ctx.stroke();
+
+  /* uncertainty circle of the data term: radius ~ (1-α)/(√m) */
+  var m = corrState.m;
+  /* m is fractional now that it is integrated from elapsed time, and it indexes C.pts and
+     C.dataOnly below — an unrounded m would read past the array end and throw on the last
+     point. mi is the safe index; m itself still drives the uncertainty radius, where a
+     fractional value is exactly what we want. */
+  var mi = Math.max(1, Math.min(C.N, Math.round(m)));
+  var unc = Math.sqrt((1-C.alpha)/m) * 1.6;
+  ctx.beginPath();
+  ctx.arc(cx+C.h[0]*sc, cy-C.h[1]*sc, Math.max(unc*sc, 1), 0, Math.PI*2);
+  ctx.fillStyle = "rgba(128,140,160,0.13)"; ctx.fill();
+  ctx.strokeStyle = T.faint; ctx.lineWidth = 1.2; ctx.setLineDash([4,4]); ctx.stroke();
+  ctx.setLineDash([]);
+
+  /* true channel */
+  ctx.beginPath();
+  ctx.arc(cx+C.h[0]*sc, cy-C.h[1]*sc, 5.5, 0, Math.PI*2);
+  ctx.fillStyle = T.comp; ctx.fill();
+  ctx.font = "12.5px monospace"; ctx.textAlign = "left"; ctx.fillStyle = T.comp;
+  ctx.fillText("true h", cx+C.h[0]*sc+11, cy-C.h[1]*sc-9);
+
+  /* trajectory */
+  ctx.beginPath();
+  for(var k=0;k<mi;k++){
+    var X = cx+C.pts[k][0]*sc, Y = cy-C.pts[k][1]*sc;
+    if(k===0) ctx.moveTo(X,Y); else ctx.lineTo(X,Y);
+  }
+  ctx.strokeStyle = T.data; ctx.lineWidth = 1.4; ctx.globalAlpha = 0.55; ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  /* current point */
+  var last = C.pts[mi-1];
+  ctx.beginPath();
+  ctx.arc(cx+last[0]*sc, cy-last[1]*sc, 4.5, 0, Math.PI*2);
+  ctx.fillStyle = T.data; ctx.fill();
+
+  /* right: the two separated components */
+  var bx = W*0.62, bw = W*0.34;
+  var rows = [
+    {label:"pilot term h", v:[C.h[0], C.h[1]], col:T.pilot,
+     note:"coherent accumulation, magnitude ∝ N"},
+    {label:"data term 1/m·Σ x s*", v:C.dataOnly[mi-1], col:T.data,
+     note:"random walk, magnitude ∝ 1/√m"},
+    {label:"current estimate ĥ", v:last, col:T.comp, note:"sum of the two"}
+  ];
+  var rh = (H-pad*2)/3;
+  rows.forEach(function(r, i){
+    var y = pad + rh*i;
+    ctx.fillStyle = T.muted; ctx.font = "11.5px monospace"; ctx.textAlign = "left";
+    ctx.fillText(r.label, bx, y+14);
+    ctx.fillStyle = T.faint; ctx.font = "11px monospace";
+    ctx.fillText(r.note, bx, y+30);
+    /* mini complex plane */
+    var sx = bx+bw-46, sy = y+rh*0.46, sr = Math.min(40, rh*0.36);
+    ctx.strokeStyle = T.line; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(sx-sr, sy); ctx.lineTo(sx+sr, sy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(sx, sy-sr); ctx.lineTo(sx, sy+sr); ctx.stroke();
+    var vx = r.v[0], vy = r.v[1];
+    if(r.label.indexOf("data") >= 0){ vx = vx/Math.max(unc,1e-6)*0.75; vy = vy/Math.max(unc,1e-6)*0.75; }
+    else { vx = vx/span*0.85; vy = vy/span*0.85; }
+    ctx.strokeStyle = r.col; ctx.fillStyle = r.col; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx+vx*sr, sy-vy*sr); ctx.stroke();
+    ctx.beginPath(); ctx.arc(sx+vx*sr, sy-vy*sr, 4, 0, Math.PI*2); ctx.fill();
+  });
+
+  document.getElementById("capCorr").textContent =
+    "accumulated m = " + mi + " / 168 REs · residual uncertainty of the data term " +
+    (20*Math.log10(Math.max(unc,1e-6))).toFixed(1) + " dB (relative to h)";
+}
+var corrRaf = null;
+function corrLoop(now){
+  if(!RM){
+    var dt = frameDt(now, corrState);
+    corrState.m += dt * 48;                  /* 168 REs in ~3.5 s, independent of refresh rate */
+    if(corrState.m > 168) corrState.m = 1;
+  }
+  drawCorr();
+  corrRaf = requestAnimationFrame(corrLoop);
+}
+
+/* =========================================================
+   03 Iteration convergence bar chart (using the bench's current parameters)
+   ========================================================= */
+function drawIterChart(res, tdm){
+  var cv = document.getElementById("cvIter");
+  var ctx = fit(cv);
+  var T = tokens();
+  var W = cv._w, H = cv._h;
+  ctx.clearRect(0,0,W,H);
+  if(!res) return;
+  var vals = res.nmseDb;
+  var labels = ["initial"];
+  for(var i=1;i<vals.length;i++) labels.push("K="+i);
+
+  var padL = 54, padR = 18, padT = 22, padB = 42;
+  var plotW = W-padL-padR, plotH = H-padT-padB;
+  /* all-pilot lower bound: estimation error 1/(Nγ) when all N REs are pilots */
+  var gLin = Math.pow(10, ui.snr/10);
+  var floorAll = 10*Math.log10(1/(ui.N*gLin));
+  var lo = Math.min.apply(null, vals.concat([tdm.nmseDb, floorAll])) - 4;
+  var hi = Math.max.apply(null, vals) + 5;
+  if(hi-lo < 12){ hi = lo+12; }
+  function yOf(v){ return padT + (hi-v)/(hi-lo)*plotH; }
+
+  /* grid */
+  ctx.font = "11px monospace"; ctx.textAlign = "right";
+  var ticks = 4;
+  for(var g=0; g<=ticks; g++){
+    var v = lo + (hi-lo)*g/ticks;
+    var y = yOf(v);
+    ctx.strokeStyle = T.line; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W-padR, y); ctx.stroke();
+    ctx.fillStyle = T.faint;
+    ctx.fillText(v.toFixed(0), padL-8, y+4);
+  }
+  ctx.save();
+  ctx.translate(14, padT+plotH/2); ctx.rotate(-Math.PI/2);
+  ctx.textAlign = "center"; ctx.fillStyle = T.faint;
+  ctx.fillText("NMSE (dB)", 0, 0);
+  ctx.restore();
+
+  /* bars */
+  var n = vals.length;
+  var slot = plotW/n, bw = Math.min(56, slot*0.56);
+  for(var i2=0;i2<n;i2++){
+    var x = padL + slot*(i2+0.5) - bw/2;
+    var y0 = yOf(Math.max(vals[i2], lo));
+    var y1 = yOf(Math.min(hi, hi));
+    ctx.fillStyle = i2===0 ? T.pilot : T.data;
+    ctx.globalAlpha = i2===0 ? 0.85 : (0.35 + 0.65*i2/(n-1));
+    ctx.fillRect(x, y0, bw, Math.max(y1-y0, 2));
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = T.fg; ctx.font = "11.5px monospace"; ctx.textAlign = "center";
+    ctx.fillText(vals[i2].toFixed(1), x+bw/2, y0-7);
+    ctx.fillStyle = T.faint; ctx.font = "11px monospace";
+    ctx.fillText(labels[i2], x+bw/2, H-padB+20);
+  }
+
+  /* Reference line 1: TDM pilot-only estimate 1/(ρNγ) */
+  var ty = yOf(tdm.nmseDb);
+  ctx.strokeStyle = T.comp; ctx.lineWidth = 1.6; ctx.setLineDash([6,4]);
+  ctx.beginPath(); ctx.moveTo(padL, ty); ctx.lineTo(W-padR, ty); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = T.comp; ctx.font = "11px monospace"; ctx.textAlign = "right";
+  ctx.fillText("TDM pilot-only " + tdm.nmseDb.toFixed(1) + " dB", W-padR, ty-6);
+
+  /* Reference line 2: all-pilot lower bound 1/(Nγ) */
+  var fy = yOf(floorAll);
+  ctx.strokeStyle = T.sGood; ctx.lineWidth = 1.6; ctx.setLineDash([2,3]);
+  ctx.beginPath(); ctx.moveTo(padL, fy); ctx.lineTo(W-padR, fy); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = T.sGood; ctx.font = "11px monospace"; ctx.textAlign = "right";
+  ctx.fillText("all-pilot bound " + floorAll.toFixed(1) + " dB", W-padR, fy-6);
+
+  var dIter = vals[0] - vals[n-1];
+  document.getElementById("capIter").textContent =
+    "initial " + vals[0].toFixed(1) + " dB → round " + (n-1) + ": " + vals[n-1].toFixed(1) +
+    " dB, " + (dIter >= 0 ? "net gain " : "regressed by ") + Math.abs(dIter).toFixed(1) + " dB" +
+    (dIter < 0 ? " (decision errors polluted the iterations; reduce K or increase N)" : "");
+}
+
+/* =========================================================
+   04 Bench
+   ========================================================= */
+var ui = {
+  alpha: 0.10, snr: 15, N: 168, iters: 3, M: 4, rho: 0.0714
+};
+var els = {
+  alpha: document.getElementById("rAlpha"),
+  snr:   document.getElementById("rSnr"),
+  N:     document.getElementById("rN"),
+  iters: document.getElementById("rIter"),
+  M:     document.getElementById("selMod"),
+  rho:   document.getElementById("selRho")
+};
+var out = {
+  alpha: document.getElementById("vAlpha"),
+  snr:   document.getElementById("vSnr"),
+  N:     document.getElementById("vN"),
+  iters: document.getElementById("vIter"),
+  sinr:  document.getElementById("tSinr"),
+  nmse:  document.getElementById("tNmse"),
+  ber:   document.getElementById("tBer"),
+  gain:  document.getElementById("tGain"),
+  gainTile: document.getElementById("tGainTile"),
+  readout: document.getElementById("readout"),
+  note:  document.getElementById("scopeNote"),
+  busy:  document.getElementById("busy")
+};
+
+var current = null, sweepCache = null, tdmRef = null;
+var pending = null;
+
+function fmtDb(v){ return (v>=0?"+":"") + v.toFixed(1); }
+function fmtBer(b){
+  if(b <= 0) return "0";
+  if(b < 1e-3) return b.toExponential(1);
+  return b.toFixed(4);
+}
+
+function compute(){
+  var t0 = performance.now();
+  var base = { N: ui.N, M: ui.M, gammaDb: ui.snr, rho: ui.rho, seed: 12345 };
+
+  /* Trial count scales inversely with N: estimation confidence depends on "total symbols = trials × N",
+     not on the trial count itself. So as N goes from 168 to 1344, the readout precision stays roughly unchanged
+     and a single recompute stays in the 100 ms range, so dragging the slider never stutters. */
+  var tScale = 336/ui.N;
+  var hiT = Math.max(24, Math.round(120*tScale));
+  var loT = Math.max(6,  Math.round( 26*tScale));
+
+  /* Current point: high precision */
+  var cur = simSip({N:ui.N, M:ui.M, gammaDb:ui.snr, alpha:ui.alpha, iters:ui.iters, trials:hiT, seed:12345});
+  var tdm = simTdm({N:ui.N, M:ui.M, gammaDb:ui.snr, rho:ui.rho, trials:hiT, seed:12345});
+
+  /* α sweep: 20 points × low precision */
+  var alphas = [];
+  var aLo = 0.01, aHi = 0.45;
+  for(var i=0;i<20;i++){
+    var f = i/19;
+    alphas.push(aLo * Math.pow(aHi/aLo, f));
+  }
+  var curveIter = [], curveOnce = [], curveGp = [], gpBest = -1, aBest = alphas[0];
+  for(i=0;i<alphas.length;i++){
+    var a = alphas[i];
+    var r = simSip({N:ui.N, M:ui.M, gammaDb:ui.snr, alpha:a, iters:ui.iters, trials:loT, seed:2200+i});
+    var r1 = ui.iters > 1
+      ? simSip({N:ui.N, M:ui.M, gammaDb:ui.snr, alpha:a, iters:1, trials:loT, seed:2200+i})
+      : r;
+    curveIter.push({a:a, nmse:r.nmseDb});
+    curveOnce.push({a:a, nmse:r1.nmseDb});
+    curveGp.push({a:a, gp:r.goodput});
+    if(r.goodput > gpBest){ gpBest = r.goodput; aBest = a; }
+  }
+
+  current = {cur:cur, tdm:tdm, alphas:alphas, curveIter:curveIter, curveOnce:curveOnce,
+             curveGp:curveGp, gpBest:gpBest, aBest:aBest, ms:0};
+  current.ms = performance.now()-t0;
+  /* render()'s charts read the module-level tdmRef, but on the first run nothing had assigned
+     it yet — render() is called from here before the startup's own `tdmRef = current.tdm` line,
+     so a cold load threw "Cannot read properties of null (reading 'nmseDb')" and killed every
+     statement after compute(): drawStem, the section-01/02 loops and the rail observer never
+     ran. Assigning it here fixes the cold-start path and is a no-op on every later run. */
+  tdmRef = current.tdm;
+  render();
+}
+
+function render(){
+  if(!current) return;
+  var c = current.cur, t = current.tdm;
+
+  out.sinr.textContent = fmtDb(c.sinrDb);
+  out.nmse.textContent = fmtDb(10*Math.log10(Math.max(c.nmse,1e-9)));
+  out.ber.textContent = fmtBer(c.ber);
+
+  var gain = (c.goodput - t.goodput)/Math.max(t.goodput,1e-9)*100;
+  out.gain.textContent = (gain>=0?"+":"") + gain.toFixed(1);
+  out.gain.innerHTML = (gain>=0?"+":"") + gain.toFixed(1) + '<small>%</small>';
+  out.gainTile.className = "tile " + (gain >= 0 ? "tile--good" : "tile--bad");
+
+  out.note.textContent = "N=" + ui.N + " RE · swept " + current.alphas.length + " α values · " +
+    Math.round(current.ms) + " ms";
+
+  /* Readout panel */
+  var lossDb = 10*Math.log10(1-ui.alpha);
+  var nmseAdv = 10*Math.log10(Math.max(c.nmse,1e-9)) - t.nmseDb;
+  out.readout.innerHTML =
+    "<b>Data power loss</b> " + lossDb.toFixed(2) + " dB (α = " + ui.alpha.toFixed(3) + ")<br>" +
+    "<b>SIP goodput</b> " + c.goodput.toFixed(3) + " bit/RE<br>" +
+    "<b>TDM goodput</b> " + t.goodput.toFixed(3) + " bit/RE · dedicated pilot " + t.Np + " RE<br>" +
+    "<b>Channel estimation comparison</b> SIP " + (10*Math.log10(Math.max(c.nmse,1e-9))).toFixed(1) +
+      " dB vs TDM " + t.nmseDb.toFixed(1) + " dB (" +
+      (nmseAdv>=0?"worse by ":"better by ") + Math.abs(nmseAdv).toFixed(1) + " dB)<br>" +
+    "<b>Best α this run</b> ≈ " + current.aBest.toFixed(3) +
+      " (goodput " + current.gpBest.toFixed(3) + " bit/RE)<br>" +
+    (function(){
+      var n0 = c.nmseDb[0], nK = c.nmseDb[c.nmseDb.length-1], g = n0 - nK;
+      var col = g > 1.5 ? "var(--scope-good)" : (g > 0 ? "var(--scope-pilot)" : "var(--scope-bad)");
+      var verdict = g > 1.5 ? "bootstrap succeeds" : (g > 0 ? "barely breaks even" : "failure — iterations regress");
+      return "<span style='color:" + col + "'><b>Iterative bootstrap</b> " + verdict +
+        " (first round " + n0.toFixed(1) + " → round " + ui.iters + ": " + nK.toFixed(1) + " dB, " +
+        (g >= 0 ? "gain " : "loss ") + Math.abs(g).toFixed(1) + " dB)</span>";
+    })();
+
+  drawNmseChart();
+  drawGpChart();
+  drawScatter();
+  drawIterChart(c, t);
+}
+
+/* ---- NMSE vs α ---- */
+function drawNmseChart(){
+  var cv = document.getElementById("cvNmse");
+  var ctx = fit(cv);
+  var T = tokens();
+  var W = cv._w, H = cv._h;
+  ctx.clearRect(0,0,W,H);
+  if(!current) return;
+  var padL=52, padR=14, padT=16, padB=40;
+  var pw=W-padL-padR, ph=H-padT-padB;
+  var lo=-60, hi=6;
+  var lx0=Math.log(0.01), lx1=Math.log(0.45);
+  function xOf(a){ return padL + (Math.log(a)-lx0)/(lx1-lx0)*pw; }
+  function yOf(v){ return padT + (hi-Math.max(lo,Math.min(hi,v)))/(hi-lo)*ph; }
+
+  /* Grid */
+  ctx.font="11px monospace";
+  for(var g=0;g<=6;g++){
+    var v = lo + (hi-lo)*g/6, y=yOf(v);
+    ctx.strokeStyle=T.sLineSoft; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke();
+    ctx.fillStyle=T.sMuted; ctx.textAlign="right";
+    ctx.fillText(v.toFixed(0), padL-7, y+4);
+  }
+  var xticks=[0.01,0.02,0.05,0.1,0.2,0.45];
+  xticks.forEach(function(a){
+    var x=xOf(a);
+    ctx.strokeStyle=T.sLineSoft;
+    ctx.beginPath(); ctx.moveTo(x,padT); ctx.lineTo(x,padT+ph); ctx.stroke();
+    ctx.fillStyle=T.sMuted; ctx.textAlign="center";
+    ctx.fillText(a.toFixed(2), x, H-padB+18);
+  });
+  ctx.fillStyle=T.sMuted; ctx.textAlign="center";
+  ctx.fillText("α", padL+pw/2, H-8);
+  ctx.save(); ctx.translate(13,padT+ph/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText("NMSE (dB)",0,0); ctx.restore();
+
+  /* TDM reference */
+  var ty=yOf(tdmRef.nmseDb);
+  ctx.strokeStyle=T.sComp; ctx.lineWidth=1.4; ctx.setLineDash([6,4]);
+  ctx.beginPath(); ctx.moveTo(padL,ty); ctx.lineTo(W-padR,ty); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle=T.sComp; ctx.font="10.5px monospace"; ctx.textAlign="left";
+  ctx.fillText("TDM equal-energy", padL+6, ty-6);
+
+  function line(pts, color, dash){
+    ctx.strokeStyle=color; ctx.lineWidth=2; ctx.setLineDash(dash||[]);
+    ctx.beginPath();
+    pts.forEach(function(p,i){
+      var X=xOf(p.a), Y=yOf(p.nmse);
+      if(i===0) ctx.moveTo(X,Y); else ctx.lineTo(X,Y);
+    });
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  line(current.curveOnce, T.sPilot, [5,4]);
+  line(current.curveIter, T.sData);
+
+  /* Current α vertical line */
+  var cx = xOf(ui.alpha);
+  ctx.strokeStyle=T.sFg; ctx.globalAlpha=.45; ctx.lineWidth=1.4;
+  ctx.beginPath(); ctx.moveTo(cx,padT); ctx.lineTo(cx,padT+ph); ctx.stroke();
+  ctx.globalAlpha=1;
+  var cy = yOf(10*Math.log10(Math.max(current.cur.nmse,1e-9)));
+  ctx.beginPath(); ctx.arc(cx,cy,4.5,0,Math.PI*2);
+  ctx.fillStyle=T.sFg; ctx.fill();
+
+  /* Legend */
+  ctx.font="10.5px monospace"; ctx.textAlign="right";
+  ctx.fillStyle=T.sData;  ctx.fillText("iterated K="+ui.iters, W-padR-4, padT+12);
+  ctx.fillStyle=T.sPilot; ctx.fillText("correlator only K=1", W-padR-4, padT+26);
+}
+
+/* ---- Goodput vs α ---- */
+function drawGpChart(){
+  var cv = document.getElementById("cvGp");
+  var ctx = fit(cv);
+  var T = tokens();
+  var W = cv._w, H = cv._h;
+  ctx.clearRect(0,0,W,H);
+  if(!current) return;
+  var padL=48, padR=14, padT=16, padB=40;
+  var pw=W-padL-padR, ph=H-padT-padB;
+  var maxBits = Math.log2(ui.M);
+  var hi = maxBits*1.06, lo = 0;
+  var lx0=Math.log(0.01), lx1=Math.log(0.45);
+  function xOf(a){ return padL + (Math.log(a)-lx0)/(lx1-lx0)*pw; }
+  function yOf(v){ return padT + (hi-Math.max(lo,Math.min(hi,v)))/(hi-lo)*ph; }
+
+  ctx.font="11px monospace";
+  for(var g=0;g<=4;g++){
+    var v = lo + (hi-lo)*g/4, y=yOf(v);
+    ctx.strokeStyle=T.sLineSoft; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke();
+    ctx.fillStyle=T.sMuted; ctx.textAlign="right";
+    ctx.fillText(v.toFixed(1), padL-7, y+4);
+  }
+  [0.01,0.02,0.05,0.1,0.2,0.45].forEach(function(a){
+    var x=xOf(a);
+    ctx.strokeStyle=T.sLineSoft;
+    ctx.beginPath(); ctx.moveTo(x,padT); ctx.lineTo(x,padT+ph); ctx.stroke();
+    ctx.fillStyle=T.sMuted; ctx.textAlign="center";
+    ctx.fillText(a.toFixed(2), x, H-padB+18);
+  });
+  ctx.fillStyle=T.sMuted; ctx.textAlign="center";
+  ctx.fillText("α", padL+pw/2, H-8);
+  ctx.save(); ctx.translate(13,padT+ph/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText("bit/RE",0,0); ctx.restore();
+
+  /* TDM baseline band */
+  var ty=yOf(tdmRef.goodput);
+  ctx.fillStyle="rgba(124,91,214,.13)";
+  ctx.fillRect(padL, ty, pw, Math.max(yOf(0)-ty, 1));
+  ctx.strokeStyle=T.sComp; ctx.lineWidth=1.8;
+  ctx.beginPath(); ctx.moveTo(padL,ty); ctx.lineTo(W-padR,ty); ctx.stroke();
+  ctx.fillStyle=T.sComp; ctx.font="10.5px monospace"; ctx.textAlign="left";
+  ctx.fillText("TDM " + tdmRef.goodput.toFixed(3) + " bit/RE", padL+6, ty-7);
+
+  /* SIP curve */
+  ctx.strokeStyle=T.sData; ctx.lineWidth=2.2;
+  ctx.beginPath();
+  current.curveGp.forEach(function(p,i){
+    var X=xOf(p.a), Y=yOf(p.gp);
+    if(i===0) ctx.moveTo(X,Y); else ctx.lineTo(X,Y);
+  });
+  ctx.stroke();
+  ctx.lineTo(xOf(current.curveGp[current.curveGp.length-1].a), yOf(0));
+  ctx.lineTo(xOf(current.curveGp[0].a), yOf(0));
+  ctx.closePath();
+  ctx.fillStyle="rgba(62,207,192,.12)"; ctx.fill();
+
+  /* Current point */
+  var cx=xOf(ui.alpha), cy2=yOf(current.cur.goodput);
+  ctx.beginPath(); ctx.arc(cx,cy2,5,0,Math.PI*2); ctx.fillStyle=T.sFg; ctx.fill();
+
+  /* Optimum point */
+  var bx=xOf(current.aBest), by=yOf(current.gpBest);
+  ctx.strokeStyle=T.sGood; ctx.lineWidth=1.4; ctx.setLineDash([4,3]);
+  ctx.beginPath(); ctx.moveTo(bx,padT+ph); ctx.lineTo(bx,by); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(bx,by,4.5,0,Math.PI*2); ctx.fillStyle=T.sGood; ctx.fill();
+  ctx.fillStyle=T.sGood; ctx.font="10.5px monospace"; ctx.textAlign="center";
+  ctx.fillText("best α≈"+current.aBest.toFixed(3), Math.min(bx, W-padR-52), padT+ph-6);
+}
+
+/* ---- Constellation scatter ---- */
+function drawScatter(){
+  var cv = document.getElementById("cvScat");
+  var ctx = fit(cv);
+  var T = tokens();
+  var W = cv._w, H = cv._h;
+  ctx.clearRect(0,0,W,H);
+  if(!current) return;
+  var c = current.cur;
+  var levels = CONST[ui.M].levels;
+  var ext = levels[levels.length-1]*1.7;
+  var cx=W/2, cy=H/2, sc=Math.min(W,H)/(2*ext);
+
+  ctx.strokeStyle=T.sLineSoft; ctx.lineWidth=1;
+  for(var g=-3;g<=3;g++){
+    var p=g/3*ext;
+    ctx.beginPath(); ctx.moveTo(cx-sc*ext, cy+p*sc); ctx.lineTo(cx+sc*ext, cy+p*sc); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx+p*sc, cy-sc*ext); ctx.lineTo(cx+p*sc, cy+sc*ext); ctx.stroke();
+  }
+  ctx.strokeStyle=T.sLine; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.moveTo(cx-sc*ext,cy); ctx.lineTo(cx+sc*ext,cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx,cy-sc*ext); ctx.lineTo(cx,cy+sc*ext); ctx.stroke();
+
+  /* Scatter points */
+  ctx.fillStyle = T.sData; ctx.globalAlpha = 0.30;
+  var n = c.scatRe.length;
+  for(var i=0;i<n;i++){
+    ctx.beginPath();
+    ctx.arc(cx + c.scatRe[i]*sc, cy - c.scatIm[i]*sc, 1.9, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  /* Ideal points */
+  var L = levels.length;
+  ctx.strokeStyle = T.sPilot; ctx.lineWidth = 1.6;
+  for(var a=0;a<L;a++) for(var b=0;b<L;b++){
+    ctx.beginPath();
+    ctx.arc(cx+levels[a]*sc, cy-levels[b]*sc, 5, 0, Math.PI*2);
+    ctx.stroke();
+  }
+  ctx.fillStyle=T.sMuted; ctx.font="11px monospace"; ctx.textAlign="left";
+  ctx.fillText(n + " equalized samples", 10, H-12);
+}
+
+/* ---- Control binding ---- */
+function syncLabels(){
+  out.alpha.textContent = ui.alpha.toFixed(3);
+  out.snr.textContent = ui.snr.toFixed(1).replace(/\.0$/,"") + " dB";
+  out.N.textContent = ui.N;
+  out.iters.textContent = ui.iters;
+  document.getElementById("capStem").textContent = "α = " + ui.alpha.toFixed(3);
+  vecState.alpha = ui.alpha;
+}
+function schedule(){
+  out.busy.classList.add("on");
+  if(pending) cancelAnimationFrame(pending);
+  pending = requestAnimationFrame(function(){
+    pending = null;
+    compute();
+    tdmRef = current ? current.tdm : null;
+    drawNmseChart(); drawGpChart(); drawScatter();
+    drawIterChart(current.cur, current.tdm);
+    out.busy.classList.remove("on");
+    drawStem();
+  });
+}
+els.alpha.addEventListener("input", function(){
+  ui.alpha = parseFloat(this.value); syncLabels(); schedule();
+});
+els.snr.addEventListener("input", function(){
+  ui.snr = parseFloat(this.value); syncLabels(); schedule();
+});
+els.N.addEventListener("input", function(){
+  ui.N = parseInt(this.value,10); syncLabels(); schedule();
+});
+els.iters.addEventListener("input", function(){
+  ui.iters = parseInt(this.value,10); syncLabels(); schedule();
+});
+els.M.addEventListener("change", function(){
+  ui.M = parseInt(this.value,10); schedule();
+});
+els.rho.addEventListener("change", function(){
+  ui.rho = parseFloat(this.value); schedule();
+});
+document.getElementById("btnEqual").addEventListener("click", function(){
+  ui.alpha = Math.max(0.01, Math.min(0.5, ui.rho));
+  els.alpha.value = ui.alpha; syncLabels(); schedule();
+});
+document.getElementById("btnOpt").addEventListener("click", function(){
+  if(!current) return;
+  ui.alpha = Math.max(0.01, Math.min(0.5, current.aBest));
+  els.alpha.value = ui.alpha; syncLabels(); schedule();
+});
+
+/* =========================================================
+   Startup
+   ========================================================= */
+function redrawAll(){
+  ovDraw(ovState.t);          /* above the guard: the hero must repaint on a theme change even if the bench has not finished */
+  if(!current) return;
+  try{
+    tdmRef = current.tdm;
+    render();
+    if(typeof drawStem === "function") drawStem();
+  }catch(e){}
+}
+
+var io = new IntersectionObserver(function(entries){
+  entries.forEach(function(en){
+    if(en.isIntersecting){
+      if(en.target.id === "cvVec" && !vecRaf) vecLoop();
+      if(en.target.id === "cvCorr" && !corrRaf) corrLoop();
+      if(en.target.id === "cvOv" && !ovRaf) ovLoop();
+    } else {
+      if(en.target.id === "cvVec" && vecRaf){ cancelAnimationFrame(vecRaf); vecRaf=null; }
+      if(en.target.id === "cvCorr" && corrRaf){ cancelAnimationFrame(corrRaf); corrRaf=null; }
+      if(en.target.id === "cvOv" && ovRaf){ cancelAnimationFrame(ovRaf); ovRaf=null; }
+    }
+  });
+}, {rootMargin:"120px"});
+io.observe(document.getElementById("cvVec"));
+io.observe(document.getElementById("cvCorr"));
+io.observe(document.getElementById("cvOv"));
+
+syncLabels();
+compute();
+tdmRef = current.tdm;
+render();
+drawStem();
+if(RM){ drawVec(); drawCorr(); ovLoop(); }
+else { vecLoop(); corrLoop(); ovLoop(); }
+
+/* Stage rail highlighting */
+var railLinks = Array.prototype.slice.call(document.querySelectorAll(".rail a"));
+var secObserver = new IntersectionObserver(function(entries){
+  entries.forEach(function(en){
+    if(en.isIntersecting){
+      railLinks.forEach(function(a){
+        a.classList.toggle("on", a.getAttribute("href") === "#"+en.target.id);
+      });
+    }
+  });
+}, {rootMargin:"-45% 0px -50% 0px"});
+["s1","s2","s3","s4","s5"].forEach(function(id){
+  var el = document.getElementById(id);
+  if(el) secObserver.observe(el);
+});
+
+})();
+</script>

@@ -1,0 +1,259 @@
+---
+import { getCollection } from "astro:content";
+import { getDict, localePath, type Locale } from "@/i18n/utils";
+import { profile } from "@/data/profile";
+import { labs } from "@/data/labs";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = getDict(locale);
+
+const allWriting = (await getCollection("writing", ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+
+// Prefer locale-matching posts first, then fill with other language so EN never looks empty
+const primaryPosts = allWriting.filter(p => p.data.lang === locale);
+const fallbackPosts = allWriting.filter(p => p.data.lang !== locale);
+const recentPosts = [...primaryPosts, ...fallbackPosts].slice(0, 4);
+
+const cleanSlug = (id: string) => id.replace(/^(zh|en)\//, "");
+---
+
+<div class="paco-enter space-y-14">
+  <!-- Hero / Identity -->
+  <section class="space-y-5">
+    <div class="flex items-center gap-4">
+      <img
+        src={profile.avatar}
+        alt={locale === "zh" ? profile.nameZh : profile.nameEn}
+        width="52"
+        height="52"
+        class="h-[52px] w-[52px] shrink-0 rounded-full border border-[var(--border)] object-cover"
+      />
+      <div>
+        <h1 class="text-[19px] font-medium tracking-[-0.02em] text-[var(--fg)]">
+          {locale === "zh" ? (
+            <>
+              曹建飞{" "}
+              <span class="font-normal text-[var(--fg-muted)]">Jeffrey Cao</span>
+            </>
+          ) : (
+            <>
+              Jianfei{" "}
+              <span class="font-serif-accent text-[20px] text-[var(--fg-secondary)]">
+                (Jeffrey)
+              </span>{" "}
+              Cao
+            </>
+          )}
+        </h1>
+        <p class="font-mono-meta text-[12px] text-[var(--fg-faint)]">
+          {t.home.eyebrow}
+        </p>
+      </div>
+    </div>
+
+    <div class="space-y-3.5 text-[15.5px] leading-[1.78] text-[var(--fg-secondary)]">
+      <p>
+        <span class="font-medium text-[var(--fg)]">{t.home.introLead}</span>{" "}
+        {t.home.introP1}
+      </p>
+      <p>
+        {t.home.introP2Prefix}
+        <span class="font-mono-meta font-medium text-[var(--fg)]">
+          {profile.stats.patents}
+        </span>
+        {t.home.introP2Mid}
+        <span class="font-mono-meta font-medium text-[var(--fg)]">
+          {profile.stats.contributions}
+        </span>
+        {t.home.introP2Suffix}
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-[14px]">
+      <a href={localePath(locale, "/cv/")} class="paco-link">
+        {t.home.viewCv}
+      </a>
+      <a
+        href={profile.cvPdfPath}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="paco-link"
+      >
+        {t.home.downloadPdf}
+      </a>
+      <a href={localePath(locale, "/labs/superimposed-pilot/")} class="paco-link">
+        {locale === "zh" ? "Superimposed Pilot 实验 ↗" : "Superimposed Pilot Lab ↗"}
+      </a>
+    </div>
+
+    <!-- Subtle Key Metrics Strip -->
+    <div class="grid grid-cols-2 gap-4 border-y border-[var(--border)] py-4 sm:grid-cols-4">
+      <div>
+        <div class="font-mono-meta text-[16px] font-medium text-[var(--fg)]">
+          {profile.stats.patents}
+        </div>
+        <div class="text-[12px] text-[var(--fg-faint)]">{t.cv.stats.patents}</div>
+      </div>
+      <div>
+        <div class="font-mono-meta text-[16px] font-medium text-[var(--fg)]">
+          {profile.stats.contributions}
+        </div>
+        <div class="text-[12px] text-[var(--fg-faint)]">{t.cv.stats.contributions}</div>
+      </div>
+      <div>
+        <div class="font-mono-meta text-[16px] font-medium text-[var(--fg)]">
+          {profile.stats.years}
+        </div>
+        <div class="text-[12px] text-[var(--fg-faint)]">{t.cv.stats.years}</div>
+      </div>
+      <div>
+        <div class="font-mono-meta text-[16px] font-medium text-[var(--fg)]">
+          {profile.stats.seps}
+        </div>
+        <div class="text-[12px] text-[var(--fg-faint)]">{t.cv.stats.seps}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Signature paco.me 3-Column Directory -->
+  <section class="grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-3">
+    <!-- Column 1: Research Focus -->
+    <div class="space-y-4">
+      <h2 class="text-[13px] font-normal text-[var(--fg-faint)]">
+        {t.home.colFocus}
+      </h2>
+      <ul class="paco-fade-list space-y-4">
+        {profile.focusAreas.map(item => (
+          <li class="paco-fade-item space-y-1">
+            <a
+              href={localePath(locale, "/cv/")}
+              class="paco-link inline-block text-[14.5px] font-medium leading-snug"
+            >
+              {locale === "zh" ? item.titleZh : item.titleEn}
+            </a>
+            <p class="text-[13.5px] leading-[1.6] text-[var(--fg-muted)]">
+              {locale === "zh" ? item.descZh : item.descEn}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <!-- Column 2: Interactive Labs -->
+    <div class="space-y-4">
+      <h2 class="text-[13px] font-normal text-[var(--fg-faint)]">
+        {t.home.colLabs}
+      </h2>
+      <ul class="paco-fade-list space-y-4">
+        {labs.map(lab => (
+          <li class="paco-fade-item space-y-1">
+            <a
+              href={localePath(locale, `/labs/${lab.slug}/`)}
+              class="paco-link inline-block text-[14.5px] font-medium leading-snug"
+            >
+              {locale === "zh" ? lab.titleZh : lab.titleEn}
+              <span class="ml-0.5 text-[12px] text-[var(--fg-faint)]">↗</span>
+            </a>
+            <p class="text-[13.5px] leading-[1.6] text-[var(--fg-muted)]">
+              {locale === "zh" ? lab.subtitleZh : lab.subtitleEn}
+            </p>
+          </li>
+        ))}
+        <li class="paco-fade-item space-y-1">
+          <a
+            href={localePath(locale, "/notes/")}
+            class="paco-link inline-block text-[14.5px] font-medium leading-snug"
+          >
+            {t.nav.notes}
+          </a>
+          <p class="text-[13.5px] leading-[1.6] text-[var(--fg-muted)]">
+            {t.notes.subtitle}
+          </p>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Column 3: Recent Writing -->
+    <div class="space-y-4">
+      <div class="flex items-baseline justify-between">
+        <h2 class="text-[13px] font-normal text-[var(--fg-faint)]">
+          {t.home.colWriting}
+        </h2>
+        <a
+          href={localePath(locale, "/writing/")}
+          class="text-[12px] text-[var(--fg-faint)] transition-colors hover:text-[var(--fg)]"
+        >
+          {t.home.allWriting} →
+        </a>
+      </div>
+      <ul class="paco-fade-list space-y-4">
+        {recentPosts.map(post => (
+          <li class="paco-fade-item space-y-1">
+            <a
+              href={localePath(locale, `/writing/${cleanSlug(post.id)}/`)}
+              class="paco-link inline-block text-[14.5px] font-medium leading-snug"
+            >
+              {post.data.title}
+            </a>
+            <p class="line-clamp-2 text-[13.5px] leading-[1.6] text-[var(--fg-muted)]">
+              {post.data.description}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- Now Section -->
+  <section class="space-y-3 border-t border-[var(--border)] pt-10">
+    <div class="flex items-baseline justify-between">
+      <h2 class="text-[15px] font-medium text-[var(--fg)]">{t.home.nowTitle}</h2>
+      <span class="font-mono-meta text-[11.5px] text-[var(--fg-faint)]">
+        {t.home.nowUpdated}
+      </span>
+    </div>
+    <p class="text-[15px] leading-[1.8] text-[var(--fg-secondary)]">
+      {t.home.nowBody}
+    </p>
+  </section>
+
+  <!-- Connect Section -->
+  <section class="space-y-3">
+    <h2 class="text-[15px] font-medium text-[var(--fg)]">{t.home.connectTitle}</h2>
+    <p class="text-[15px] leading-[1.8] text-[var(--fg-secondary)]">
+      {t.home.connectPrefix}{" "}
+      <a href={`mailto:${profile.email}`} class="paco-link">
+        {profile.email}
+      </a>{" "}
+      {t.home.connectOr}{" "}
+      <a
+        href={profile.github}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="paco-link"
+      >
+        GitHub
+      </a>{" "}
+      {t.home.connectAnd}{" "}
+      <a
+        href={profile.linkedin}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="paco-link"
+      >
+        LinkedIn
+      </a>
+      {t.home.connectSuffix}{" "}
+      <a href="/rss.xml" class="paco-link">
+        RSS
+      </a>
+      {locale === "zh" ? "。" : "."}
+    </p>
+  </section>
+</div>

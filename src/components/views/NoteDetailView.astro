@@ -1,0 +1,37 @@
+---
+import { render, type CollectionEntry } from "astro:content";
+import { formatDate, getDict, type Locale } from "@/i18n/utils";
+
+interface Props {
+  note: CollectionEntry<"notes">;
+  locale: Locale;
+}
+
+const { note, locale } = Astro.props;
+const t = getDict(locale);
+const { Content } = await render(note);
+---
+
+<article class="paco-enter" data-pagefind-body>
+  <header class="space-y-3 border-b border-[var(--border)] pb-6">
+    <div class="flex items-center gap-2">
+      <span class="font-mono-meta rounded border border-[var(--border)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] text-[var(--fg-muted)]">
+        {t.notes.stages[note.data.stage]}
+      </span>
+      <time
+        datetime={(note.data.updated ?? note.data.created).toISOString()}
+        class="font-mono-meta text-[12px] text-[var(--fg-faint)]"
+      >
+        {formatDate(note.data.updated ?? note.data.created, locale)}
+      </time>
+    </div>
+    <h1 class="text-[22px] font-medium tracking-[-0.02em] text-[var(--fg)]">
+      {note.data.title}
+    </h1>
+    <p class="text-[14.5px] text-[var(--fg-muted)]">{note.data.description}</p>
+  </header>
+
+  <div class="paco-prose mt-7">
+    <Content />
+  </div>
+</article>

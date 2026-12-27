@@ -1,0 +1,357 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+@import "katex/dist/katex.min.css";
+
+/* ==========================================================================
+   Design System — Inspired by paco.me
+   Monochromatic restraint, crisp typography, italic serif accents, hairline rules.
+   ========================================================================== */
+
+:root {
+  --bg: #ffffff;
+  --bg-subtle: #f7f7f7;
+  --bg-hover: #f2f2f2;
+  --bg-elevated: #ffffff;
+
+  --fg: #171717;
+  --fg-secondary: #4a4a4a;
+  --fg-muted: #737373;
+  --fg-faint: #9a9a9a;
+
+  --border: #eaeaea;
+  --border-strong: #d4d4d4;
+
+  --underline: #d4d4d4;
+  --underline-hover: #171717;
+
+  --selection-bg: #171717;
+  --selection-fg: #ffffff;
+
+  --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont,
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-serif: "Newsreader", Georgia, "Noto Serif SC", "Songti SC", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, monospace;
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #111111;
+  --bg-subtle: #181818;
+  --bg-hover: #1f1f1f;
+  --bg-elevated: #1a1a1a;
+
+  --fg: #ededed;
+  --fg-secondary: #b4b4b4;
+  --fg-muted: #888888;
+  --fg-faint: #636363;
+
+  --border: #242424;
+  --border-strong: #363636;
+
+  --underline: #3f3f3f;
+  --underline-hover: #ededed;
+
+  --selection-bg: #ededed;
+  --selection-fg: #111111;
+
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--fg);
+    min-height: 100vh;
+    line-height: 1.75;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  ::selection {
+    background-color: var(--selection-bg);
+    color: var(--selection-fg);
+  }
+
+  code,
+  pre,
+  kbd {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Signature typography helpers */
+.font-serif-accent {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.font-mono-meta {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature paco.me subtle link underline */
+.paco-link {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--underline);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3.5px;
+  transition: text-decoration-color 150ms ease, color 150ms ease;
+}
+
+.paco-link:hover {
+  text-decoration-color: var(--underline-hover);
+}
+
+/* Subtle list dimming on hover (Linear / Paco feel) */
+@media (hover: hover) {
+  .paco-fade-list:hover > .paco-fade-item:not(:hover) {
+    opacity: 0.48;
+  }
+  .paco-fade-item {
+    transition: opacity 160ms ease;
+  }
+}
+
+/* Gentle entrance animation */
+@keyframes paco-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.paco-enter {
+  animation: paco-enter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paco-enter {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Prose (articles & notes) styling */
+.paco-prose {
+  color: var(--fg-secondary);
+  font-size: 15.5px;
+  line-height: 1.82;
+}
+
+.paco-prose h1,
+.paco-prose h2,
+.paco-prose h3,
+.paco-prose h4 {
+  color: var(--fg);
+  font-weight: 500;
+  letter-spacing: -0.018em;
+  scroll-margin-top: 5rem;
+}
+
+.paco-prose h2 {
+  font-size: 1.25rem;
+  margin-top: 2.5rem;
+  margin-bottom: 0.9rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.paco-prose h3 {
+  font-size: 1.05rem;
+  margin-top: 1.85rem;
+  margin-bottom: 0.65rem;
+}
+
+.paco-prose p {
+  margin-top: 1.05rem;
+  margin-bottom: 1.05rem;
+}
+
+.paco-prose strong {
+  color: var(--fg);
+  font-weight: 550;
+}
+
+.paco-prose a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--underline);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3.5px;
+  transition: text-decoration-color 150ms ease;
+}
+
+.paco-prose a:hover {
+  text-decoration-color: var(--underline-hover);
+}
+
+.paco-prose blockquote {
+  border-left: 2px solid var(--border-strong);
+  padding-left: 1rem;
+  margin: 1.5rem 0;
+  color: var(--fg-muted);
+  font-style: normal;
+}
+
+.paco-prose ul,
+.paco-prose ol {
+  margin: 1rem 0;
+  padding-left: 1.35rem;
+}
+
+.paco-prose ul {
+  list-style-type: disc;
+}
+
+.paco-prose ol {
+  list-style-type: decimal;
+}
+
+.paco-prose li {
+  margin: 0.4rem 0;
+}
+
+.paco-prose li::marker {
+  color: var(--fg-faint);
+}
+
+.paco-prose hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 2.25rem 0;
+}
+
+/* Tables inside prose */
+.paco-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  display: block;
+  overflow-x: auto;
+}
+
+.paco-prose thead th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--fg);
+  border-bottom: 1px solid var(--border-strong);
+  padding: 0.55rem 0.75rem;
+  white-space: nowrap;
+}
+
+.paco-prose tbody td {
+  border-bottom: 1px solid var(--border);
+  padding: 0.55rem 0.75rem;
+  vertical-align: top;
+}
+
+.paco-prose tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Inline code */
+.paco-prose :not(pre) > code {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.12rem 0.35rem;
+  font-size: 0.85em;
+  color: var(--fg);
+}
+
+/* Shiki dual-theme code blocks */
+.paco-prose pre.astro-code {
+  background-color: var(--bg-subtle) !important;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem 1.15rem;
+  overflow-x: auto;
+  font-size: 0.84rem;
+  line-height: 1.65;
+  margin: 1.5rem 0;
+}
+
+.astro-code,
+.astro-code span {
+  color: var(--shiki-light);
+}
+
+:root[data-theme="dark"] .astro-code,
+:root[data-theme="dark"] .astro-code span {
+  color: var(--shiki-dark) !important;
+}
+
+/* KaTeX mathematical typography */
+.katex {
+  font-size: 1.02em;
+  color: var(--fg);
+}
+
+.katex-display {
+  margin: 1.4rem 0 !important;
+  padding: 0.85rem 1rem;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.katex-display > .katex {
+  white-space: nowrap;
+}
+
+/* Print optimization for /cv */
+@media print {
+  :root,
+  :root[data-theme="dark"] {
+    --bg: #ffffff;
+    --bg-subtle: #f7f7f7;
+    --fg: #111111;
+    --fg-secondary: #333333;
+    --fg-muted: #555555;
+    --fg-faint: #777777;
+    --border: #dddddd;
+    --border-strong: #bbbbbb;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+    font-size: 10.5pt;
+    line-height: 1.5;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+}

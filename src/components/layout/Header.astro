@@ -1,0 +1,182 @@
+---
+import { getDict, localePath, type Locale } from "@/i18n/utils";
+
+interface Props {
+  locale: Locale;
+  pathname: string;
+  altUrl: string;
+  wide?: boolean;
+  backHref?: string;
+  backLabel?: string;
+}
+
+const { locale, pathname, altUrl, wide = false, backHref, backLabel } = Astro.props;
+const t = getDict(locale);
+
+const navItems = [
+  { href: localePath(locale, "/writing/"), label: t.nav.writing },
+  { href: localePath(locale, "/notes/"), label: t.nav.notes },
+  { href: localePath(locale, "/labs/"), label: t.nav.labs },
+  { href: localePath(locale, "/cv/"), label: t.nav.cv },
+];
+
+const isHome = pathname === "/" || pathname === "/en" || pathname === "/en/";
+
+function isActive(href: string) {
+  const normPath = pathname.replace(/\/$/, "") || "/";
+  const normHref = href.replace(/\/$/, "") || "/";
+  return normPath === normHref || normPath.startsWith(normHref + "/");
+}
+---
+
+<header class="no-print w-full">
+  <div
+    class:list={[
+      "mx-auto flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3 px-6 pt-8 pb-6 sm:flex-nowrap sm:pt-14",
+      wide ? "max-w-[1040px]" : "max-w-[660px]",
+    ]}
+  >
+    <!-- Brand or Back Link -->
+    <div class="order-1 flex min-w-0 items-center gap-3">
+      {backHref ? (
+        <a
+          href={backHref}
+          class="group inline-flex items-center gap-1.5 text-[14px] text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
+        >
+          <span class="font-serif-accent text-[15px] transition-transform duration-150 group-hover:-translate-x-0.5">
+            ←
+          </span>
+          <span>{backLabel ?? t.nav.backHome}</span>
+        </a>
+      ) : (
+        <a
+          href={localePath(locale, "/")}
+          class="inline-flex items-baseline gap-2 text-[14.5px] font-medium tracking-[-0.01em] text-[var(--fg)] transition-opacity hover:opacity-75"
+        >
+          <span>{locale === "zh" ? "曹建飞" : "Jeffrey Cao"}</span>
+          {!isHome && (
+            <span class="font-mono-meta hidden text-[11.5px] font-normal text-[var(--fg-faint)] sm:inline">
+              6GR
+            </span>
+          )}
+        </a>
+      )}
+    </div>
+
+    <!-- Navigation Links (full-width second row on narrow mobile, inline on sm+) -->
+    <nav
+      aria-label="Main navigation"
+      class="order-3 flex w-full items-center gap-5 border-t border-[var(--border)] pt-2.5 sm:order-2 sm:ml-auto sm:w-auto sm:gap-4 sm:border-t-0 sm:pt-0"
+    >
+      {navItems.map(item => (
+        <a
+          href={item.href}
+          class:list={[
+            "text-[13.5px] transition-colors",
+            isActive(item.href)
+              ? "font-medium text-[var(--fg)]"
+              : "text-[var(--fg-muted)] hover:text-[var(--fg)]",
+          ]}
+        >
+          {item.label}
+        </a>
+      ))}
+    </nav>
+
+    <!-- Utility Controls -->
+    <div class="order-2 flex items-center gap-1.5 sm:order-3">
+      <span class="mr-2 hidden h-3 w-px bg-[var(--border)] sm:inline-block" aria-hidden="true"></span>
+
+      <button
+        type="button"
+        id="open-cmd-btn"
+        aria-label={t.nav.search}
+        title="⌘K"
+        class="font-mono-meta inline-flex h-7 items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] px-2 text-[11px] text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+      >
+        <span class="hidden sm:inline">⌘K</span>
+        <svg
+          class="h-3.5 w-3.5 sm:hidden"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+      </button>
+
+      <a
+        href={altUrl}
+        class="font-mono-meta inline-flex h-7 items-center rounded-md px-1.5 text-[11.5px] text-[var(--fg-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)]"
+        aria-label={locale === "zh" ? "Switch to English" : "切换为中文"}
+      >
+        {locale === "zh" ? "EN" : "中"}
+      </a>
+
+      <button
+        type="button"
+        id="theme-toggle-btn"
+        aria-label="Toggle theme"
+        class="inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--fg-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)]"
+      >
+        <svg
+          class="sun-icon hidden h-[15px] w-[15px]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg
+          class="moon-icon hidden h-[15px] w-[15px]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<style>
+  :root[data-theme="dark"] .sun-icon {
+    display: block;
+  }
+  :root:not([data-theme="dark"]) .moon-icon {
+    display: block;
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    const btn = document.getElementById("theme-toggle-btn");
+    if (btn) {
+      btn.addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-theme");
+        const next = current === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("theme", next);
+        window.dispatchEvent(new CustomEvent("site-theme-change", { detail: { theme: next } }));
+      });
+    }
+    const cmdBtn = document.getElementById("open-cmd-btn");
+    if (cmdBtn) {
+      cmdBtn.addEventListener("click", () => {
+        window.dispatchEvent(new CustomEvent("open-command-menu"));
+      });
+    }
+  })();
+</script>

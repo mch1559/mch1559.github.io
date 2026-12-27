@@ -1,0 +1,17 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+---
+
+<BaseLayout locale="zh" title="404" backHref="/" backLabel="首页">
+  <div class="paco-enter space-y-4 py-12">
+    <p class="font-mono-meta text-[13px] text-[var(--fg-faint)]">404</p>
+    <h1 class="text-[22px] font-medium text-[var(--fg)]">页面未找到 / Page not found</h1>
+    <p class="text-[14.5px] text-[var(--fg-muted)]">
+      你访问的地址不存在，可以返回首页或按 <kbd class="rounded border border-[var(--border)] px-1.5 py-0.5 text-[12px]">⌘K</kbd> 快速搜索。
+    </p>
+    <div class="flex gap-5 pt-2 text-[14px]">
+      <a href="/" class="paco-link">返回首页</a>
+      <a href="/en/" class="paco-link">English Index</a>
+    </div>
+  </div>
+</BaseLayout>

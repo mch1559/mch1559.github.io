@@ -1,0 +1,65 @@
+---
+import { getDict, localePath, type Locale } from "@/i18n/utils";
+import { profile } from "@/data/profile";
+
+interface Props {
+  locale: Locale;
+  wide?: boolean;
+}
+
+const { locale, wide = false } = Astro.props;
+const t = getDict(locale);
+const year = new Date().getFullYear();
+---
+
+<footer class="no-print w-full">
+  <div
+    class:list={[
+      "mx-auto flex w-full flex-col gap-3 border-t border-[var(--border)] px-6 py-8 text-[12.5px] text-[var(--fg-faint)] sm:flex-row sm:items-center sm:justify-between",
+      wide ? "max-w-[1040px]" : "max-w-[660px]",
+    ]}
+  >
+    <div class="flex items-center gap-2">
+      <span>© {year} {t.footer.rights}</span>
+      <span>·</span>
+      <span class="font-mono-meta text-[11.5px]">{t.footer.builtWith}</span>
+    </div>
+
+    <div class="flex items-center gap-4">
+      <a
+        href={`mailto:${profile.email}`}
+        class="transition-colors hover:text-[var(--fg)]"
+      >
+        Email
+      </a>
+      <a
+        href={profile.github}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="transition-colors hover:text-[var(--fg)]"
+      >
+        GitHub
+      </a>
+      <a
+        href={profile.linkedin}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="transition-colors hover:text-[var(--fg)]"
+      >
+        LinkedIn
+      </a>
+      <a
+        href="/rss.xml"
+        class="transition-colors hover:text-[var(--fg)]"
+      >
+        RSS
+      </a>
+      <a
+        href={localePath(locale, "/cv/")}
+        class="transition-colors hover:text-[var(--fg)]"
+      >
+        CV
+      </a>
+    </div>
+  </div>
+</footer>
