@@ -156,8 +156,8 @@
 /* Prose (articles & notes) styling */
 .paco-prose {
   color: var(--fg-secondary);
-  font-size: 15.5px;
-  line-height: 1.82;
+  font-size: 17px;
+  line-height: 1.85;
 }
 
 .paco-prose h1,
@@ -171,17 +171,17 @@
 }
 
 .paco-prose h2 {
-  font-size: 1.25rem;
-  margin-top: 2.5rem;
-  margin-bottom: 0.9rem;
-  padding-bottom: 0.4rem;
+  font-size: 1.45rem;
+  margin-top: 2.6rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.45rem;
   border-bottom: 1px solid var(--border);
 }
 
 .paco-prose h3 {
-  font-size: 1.05rem;
-  margin-top: 1.85rem;
-  margin-bottom: 0.65rem;
+  font-size: 1.18rem;
+  margin-top: 1.95rem;
+  margin-bottom: 0.7rem;
 }
 
 .paco-prose p {
@@ -247,9 +247,9 @@
 .paco-prose table {
   width: 100%;
   border-collapse: collapse;
-  margin: 1.5rem 0;
-  font-size: 0.88rem;
-  line-height: 1.55;
+  margin: 1.65rem 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
   display: block;
   overflow-x: auto;
 }
@@ -288,11 +288,11 @@
   background-color: var(--bg-subtle) !important;
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 1rem 1.15rem;
+  padding: 1.1rem 1.25rem;
   overflow-x: auto;
-  font-size: 0.84rem;
-  line-height: 1.65;
-  margin: 1.5rem 0;
+  font-size: 0.9rem;
+  line-height: 1.68;
+  margin: 1.6rem 0;
 }
 
 .astro-code,
@@ -307,7 +307,7 @@
 
 /* KaTeX mathematical typography */
 .katex {
-  font-size: 1.02em;
+  font-size: 1.06em;
   color: var(--fg);
 }
 

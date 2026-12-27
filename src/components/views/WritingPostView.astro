@@ -26,11 +26,11 @@ const cleanSlug = (id: string) => id.replace(/^(zh|en)\//, "");
 
 <article class="paco-enter" data-pagefind-body>
   <header class="space-y-4 border-b border-[var(--border)] pb-7">
-    <h1 class="text-[24px] font-medium leading-[1.32] tracking-[-0.02em] text-[var(--fg)] sm:text-[26px]">
+    <h1 class="text-[28px] font-medium leading-[1.3] tracking-[-0.02em] text-[var(--fg)] sm:text-[32px]">
       {post.data.title}
     </h1>
 
-    <div class="font-mono-meta flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[var(--fg-faint)]">
+    <div class="font-mono-meta flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--fg-faint)]">
       <time datetime={post.data.pubDate.toISOString()}>
         {formatDate(post.data.pubDate, locale)}
       </time>
@@ -73,18 +73,18 @@ const cleanSlug = (id: string) => id.replace(/^(zh|en)\//, "");
           <div class="font-mono-meta text-[11px] tracking-wide text-[var(--fg-faint)] uppercase">
             ◈ {t.writing.relatedLabTitle}
           </div>
-          <div class="text-[14.5px] font-medium text-[var(--fg)]">
+          <div class="text-[15.5px] font-medium text-[var(--fg)]">
             {locale === "zh"
               ? post.data.relatedLab.titleZh
               : post.data.relatedLab.titleEn}
           </div>
-          <div class="text-[13px] text-[var(--fg-muted)]">
+          <div class="text-[14px] text-[var(--fg-muted)]">
             {locale === "zh"
               ? post.data.relatedLab.summaryZh
               : post.data.relatedLab.summaryEn}
           </div>
         </div>
-        <span class="font-mono-meta shrink-0 text-[12.5px] font-medium text-[var(--fg)] transition-transform group-hover:translate-x-0.5">
+        <span class="font-mono-meta shrink-0 text-[13.5px] font-medium text-[var(--fg)] transition-transform group-hover:translate-x-0.5">
           {t.writing.relatedLabCta}
         </span>
       </a>

@@ -33,7 +33,7 @@ function isActive(href: string) {
   <div
     class:list={[
       "mx-auto flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3 px-6 pt-8 pb-6 sm:flex-nowrap sm:pt-14",
-      wide ? "max-w-[1040px]" : "max-w-[660px]",
+      wide ? "max-w-[1120px]" : "max-w-[840px]",
     ]}
   >
     <!-- Brand or Back Link -->
@@ -41,9 +41,9 @@ function isActive(href: string) {
       {backHref ? (
         <a
           href={backHref}
-          class="group inline-flex items-center gap-1.5 text-[14px] text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
+          class="group inline-flex items-center gap-1.5 text-[15px] text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
         >
-          <span class="font-serif-accent text-[15px] transition-transform duration-150 group-hover:-translate-x-0.5">
+          <span class="font-serif-accent text-[16px] transition-transform duration-150 group-hover:-translate-x-0.5">
             ←
           </span>
           <span>{backLabel ?? t.nav.backHome}</span>
@@ -51,11 +51,11 @@ function isActive(href: string) {
       ) : (
         <a
           href={localePath(locale, "/")}
-          class="inline-flex items-baseline gap-2 text-[14.5px] font-medium tracking-[-0.01em] text-[var(--fg)] transition-opacity hover:opacity-75"
+          class="inline-flex items-baseline gap-2 text-[16px] font-medium tracking-[-0.01em] text-[var(--fg)] transition-opacity hover:opacity-75"
         >
           <span>{locale === "zh" ? "曹建飞" : "Jeffrey Cao"}</span>
           {!isHome && (
-            <span class="font-mono-meta hidden text-[11.5px] font-normal text-[var(--fg-faint)] sm:inline">
+            <span class="font-mono-meta hidden text-[12px] font-normal text-[var(--fg-faint)] sm:inline">
               6GR
             </span>
           )}
@@ -66,13 +66,13 @@ function isActive(href: string) {
     <!-- Navigation Links (full-width second row on narrow mobile, inline on sm+) -->
     <nav
       aria-label="Main navigation"
-      class="order-3 flex w-full items-center gap-5 border-t border-[var(--border)] pt-2.5 sm:order-2 sm:ml-auto sm:w-auto sm:gap-4 sm:border-t-0 sm:pt-0"
+      class="order-3 flex w-full items-center gap-5 border-t border-[var(--border)] pt-2.5 sm:order-2 sm:ml-auto sm:w-auto sm:gap-5 sm:border-t-0 sm:pt-0"
     >
       {navItems.map(item => (
         <a
           href={item.href}
           class:list={[
-            "text-[13.5px] transition-colors",
+            "text-[15px] transition-colors",
             isActive(item.href)
               ? "font-medium text-[var(--fg)]"
               : "text-[var(--fg-muted)] hover:text-[var(--fg)]",

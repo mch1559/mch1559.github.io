@@ -25,17 +25,17 @@ const cleanSlug = (id: string) => id.replace(/^(zh|en)\//, "");
 
 <div class="paco-enter space-y-14">
   <!-- Hero / Identity -->
-  <section class="space-y-5">
+  <section class="space-y-6">
     <div class="flex items-center gap-4">
       <img
         src={profile.avatar}
         alt={locale === "zh" ? profile.nameZh : profile.nameEn}
-        width="52"
-        height="52"
-        class="h-[52px] w-[52px] shrink-0 rounded-full border border-[var(--border)] object-cover"
+        width="60"
+        height="60"
+        class="h-[60px] w-[60px] shrink-0 rounded-full border border-[var(--border)] object-cover"
       />
       <div>
-        <h1 class="text-[19px] font-medium tracking-[-0.02em] text-[var(--fg)]">
+        <h1 class="text-[23px] font-medium tracking-[-0.02em] text-[var(--fg)]">
           {locale === "zh" ? (
             <>
               曹建飞{" "}
@@ -44,20 +44,20 @@ const cleanSlug = (id: string) => id.replace(/^(zh|en)\//, "");
           ) : (
             <>
               Jianfei{" "}
-              <span class="font-serif-accent text-[20px] text-[var(--fg-secondary)]">
+              <span class="font-serif-accent text-[25px] text-[var(--fg-secondary)]">
                 (Jeffrey)
               </span>{" "}
               Cao
             </>
           )}
         </h1>
-        <p class="font-mono-meta text-[12px] text-[var(--fg-faint)]">
+        <p class="font-mono-meta mt-0.5 text-[13px] text-[var(--fg-faint)]">
           {t.home.eyebrow}
         </p>
       </div>
     </div>
 
-    <div class="space-y-3.5 text-[15.5px] leading-[1.78] text-[var(--fg-secondary)]">
+    <div class="space-y-4 text-[17px] leading-[1.82] text-[var(--fg-secondary)]">
       <p>
         <span class="font-medium text-[var(--fg)]">{t.home.introLead}</span>{" "}
         {t.home.introP1}
@@ -75,7 +75,7 @@ const cleanSlug = (id: string) => id.replace(/^(zh|en)\//, "");
       </p>
     </div>
 
-    <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-[14px]">
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-[15.5px]">
       <a href={localePath(locale, "/cv/")} class="paco-link">
         {t.home.viewCv}
       </a>
@@ -93,51 +93,51 @@ const cleanSlug = (id: string) => id.replace(/^(zh|en)\//, "");
     </div>
 
     <!-- Subtle Key Metrics Strip -->
-    <div class="grid grid-cols-2 gap-4 border-y border-[var(--border)] py-4 sm:grid-cols-4">
+    <div class="grid grid-cols-2 gap-5 border-y border-[var(--border)] py-5 sm:grid-cols-4">
       <div>
-        <div class="font-mono-meta text-[16px] font-medium text-[var(--fg)]">
+        <div class="font-mono-meta text-[19px] font-medium text-[var(--fg)]">
           {profile.stats.patents}
         </div>
-        <div class="text-[12px] text-[var(--fg-faint)]">{t.cv.stats.patents}</div>
+        <div class="text-[13px] text-[var(--fg-faint)]">{t.cv.stats.patents}</div>
       </div>
       <div>
-        <div class="font-mono-meta text-[16px] font-medium text-[var(--fg)]">
+        <div class="font-mono-meta text-[19px] font-medium text-[var(--fg)]">
           {profile.stats.contributions}
         </div>
-        <div class="text-[12px] text-[var(--fg-faint)]">{t.cv.stats.contributions}</div>
+        <div class="text-[13px] text-[var(--fg-faint)]">{t.cv.stats.contributions}</div>
       </div>
       <div>
-        <div class="font-mono-meta text-[16px] font-medium text-[var(--fg)]">
+        <div class="font-mono-meta text-[19px] font-medium text-[var(--fg)]">
           {profile.stats.years}
         </div>
-        <div class="text-[12px] text-[var(--fg-faint)]">{t.cv.stats.years}</div>
+        <div class="text-[13px] text-[var(--fg-faint)]">{t.cv.stats.years}</div>
       </div>
       <div>
-        <div class="font-mono-meta text-[16px] font-medium text-[var(--fg)]">
+        <div class="font-mono-meta text-[19px] font-medium text-[var(--fg)]">
           {profile.stats.seps}
         </div>
-        <div class="text-[12px] text-[var(--fg-faint)]">{t.cv.stats.seps}</div>
+        <div class="text-[13px] text-[var(--fg-faint)]">{t.cv.stats.seps}</div>
       </div>
     </div>
   </section>
 
   <!-- Signature paco.me 3-Column Directory -->
-  <section class="grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-3">
+  <section class="grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-3">
     <!-- Column 1: Research Focus -->
     <div class="space-y-4">
-      <h2 class="text-[13px] font-normal text-[var(--fg-faint)]">
+      <h2 class="text-[14px] font-normal text-[var(--fg-faint)]">
         {t.home.colFocus}
       </h2>
-      <ul class="paco-fade-list space-y-4">
+      <ul class="paco-fade-list space-y-5">
         {profile.focusAreas.map(item => (
-          <li class="paco-fade-item space-y-1">
+          <li class="paco-fade-item space-y-1.5">
             <a
               href={localePath(locale, "/cv/")}
-              class="paco-link inline-block text-[14.5px] font-medium leading-snug"
+              class="paco-link inline-block text-[16px] font-medium leading-snug"
             >
               {locale === "zh" ? item.titleZh : item.titleEn}
             </a>
-            <p class="text-[13.5px] leading-[1.6] text-[var(--fg-muted)]">
+            <p class="text-[14.5px] leading-[1.68] text-[var(--fg-muted)]">
               {locale === "zh" ? item.descZh : item.descEn}
             </p>
           </li>
@@ -147,32 +147,31 @@ const cleanSlug = (id: string) => id.replace(/^(zh|en)\//, "");
 
     <!-- Column 2: Interactive Labs -->
     <div class="space-y-4">
-      <h2 class="text-[13px] font-normal text-[var(--fg-faint)]">
+      <h2 class="text-[14px] font-normal text-[var(--fg-faint)]">
         {t.home.colLabs}
       </h2>
-      <ul class="paco-fade-list space-y-4">
+      <ul class="paco-fade-list space-y-5">
         {labs.map(lab => (
-          <li class="paco-fade-item space-y-1">
+          <li class="paco-fade-item space-y-1.5">
             <a
               href={localePath(locale, `/labs/${lab.slug}/`)}
-              class="paco-link inline-block text-[14.5px] font-medium leading-snug"
+              class="paco-link inline-block text-[16px] font-medium leading-snug"
             >
-              {locale === "zh" ? lab.titleZh : lab.titleEn}
-              <span class="ml-0.5 text-[12px] text-[var(--fg-faint)]">↗</span>
+              {locale === "zh" ? lab.titleZh : lab.titleEn}<span class="ml-0.5 whitespace-nowrap text-[13px] text-[var(--fg-faint)]">&nbsp;↗</span>
             </a>
-            <p class="text-[13.5px] leading-[1.6] text-[var(--fg-muted)]">
+            <p class="text-[14.5px] leading-[1.68] text-[var(--fg-muted)]">
               {locale === "zh" ? lab.subtitleZh : lab.subtitleEn}
             </p>
           </li>
         ))}
-        <li class="paco-fade-item space-y-1">
+        <li class="paco-fade-item space-y-1.5">
           <a
             href={localePath(locale, "/notes/")}
-            class="paco-link inline-block text-[14.5px] font-medium leading-snug"
+            class="paco-link inline-block text-[16px] font-medium leading-snug"
           >
             {t.nav.notes}
           </a>
-          <p class="text-[13.5px] leading-[1.6] text-[var(--fg-muted)]">
+          <p class="text-[14.5px] leading-[1.68] text-[var(--fg-muted)]">
             {t.notes.subtitle}
           </p>
         </li>
@@ -182,26 +181,26 @@ const cleanSlug = (id: string) => id.replace(/^(zh|en)\//, "");
     <!-- Column 3: Recent Writing -->
     <div class="space-y-4">
       <div class="flex items-baseline justify-between">
-        <h2 class="text-[13px] font-normal text-[var(--fg-faint)]">
+        <h2 class="text-[14px] font-normal text-[var(--fg-faint)]">
           {t.home.colWriting}
         </h2>
         <a
           href={localePath(locale, "/writing/")}
-          class="text-[12px] text-[var(--fg-faint)] transition-colors hover:text-[var(--fg)]"
+          class="text-[13px] text-[var(--fg-faint)] transition-colors hover:text-[var(--fg)]"
         >
           {t.home.allWriting} →
         </a>
       </div>
-      <ul class="paco-fade-list space-y-4">
+      <ul class="paco-fade-list space-y-5">
         {recentPosts.map(post => (
-          <li class="paco-fade-item space-y-1">
+          <li class="paco-fade-item space-y-1.5">
             <a
               href={localePath(locale, `/writing/${cleanSlug(post.id)}/`)}
-              class="paco-link inline-block text-[14.5px] font-medium leading-snug"
+              class="paco-link inline-block text-[16px] font-medium leading-snug"
             >
               {post.data.title}
             </a>
-            <p class="line-clamp-2 text-[13.5px] leading-[1.6] text-[var(--fg-muted)]">
+            <p class="line-clamp-2 text-[14.5px] leading-[1.68] text-[var(--fg-muted)]">
               {post.data.description}
             </p>
           </li>
@@ -213,20 +212,20 @@ const cleanSlug = (id: string) => id.replace(/^(zh|en)\//, "");
   <!-- Now Section -->
   <section class="space-y-3 border-t border-[var(--border)] pt-10">
     <div class="flex items-baseline justify-between">
-      <h2 class="text-[15px] font-medium text-[var(--fg)]">{t.home.nowTitle}</h2>
-      <span class="font-mono-meta text-[11.5px] text-[var(--fg-faint)]">
+      <h2 class="text-[17px] font-medium text-[var(--fg)]">{t.home.nowTitle}</h2>
+      <span class="font-mono-meta text-[12.5px] text-[var(--fg-faint)]">
         {t.home.nowUpdated}
       </span>
     </div>
-    <p class="text-[15px] leading-[1.8] text-[var(--fg-secondary)]">
+    <p class="text-[16.5px] leading-[1.82] text-[var(--fg-secondary)]">
       {t.home.nowBody}
     </p>
   </section>
 
   <!-- Connect Section -->
   <section class="space-y-3">
-    <h2 class="text-[15px] font-medium text-[var(--fg)]">{t.home.connectTitle}</h2>
-    <p class="text-[15px] leading-[1.8] text-[var(--fg-secondary)]">
+    <h2 class="text-[17px] font-medium text-[var(--fg)]">{t.home.connectTitle}</h2>
+    <p class="text-[16.5px] leading-[1.82] text-[var(--fg-secondary)]">
       {t.home.connectPrefix}{" "}
       <a href={`mailto:${profile.email}`} class="paco-link">
         {profile.email}
